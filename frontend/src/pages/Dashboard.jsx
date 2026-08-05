@@ -13,7 +13,20 @@ export default function Dashboard() {
   }, []);
 
   if (error) return <p className="form-error">{error}</p>;
-  if (!summary) return <p>Loading dashboard...</p>;
+
+  // TODO(STUDENT): Replace this with a real loading/skeleton state - right
+  // now the page just renders nothing at all while `summary` is null,
+  // which is safe (no crash) but gives the user zero feedback that
+  // anything is happening.
+  // Pattern to follow: pages/TicketList.jsx's `{loading && <p>Loading
+  // tickets...</p>}` is the simplest version of this idea - a plain
+  // loading message is a perfectly fine answer here too, or go further
+  // with placeholder "skeleton" boxes shaped like the stat-card/
+  // dashboard-panel elements below if you want the fancier version.
+  // Test it: on a slow network (or a temporary artificial delay in
+  // getDashboardSummary()), you should see a clear loading indicator
+  // instead of a blank page while the dashboard data is in flight.
+  if (!summary) return null;
 
   return (
     <div className="dashboard-page">

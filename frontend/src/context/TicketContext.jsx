@@ -26,25 +26,24 @@ export function TicketProvider({ children }) {
     setPage(1); // any filter change resets pagination to the first page
   }, []);
 
-  const fetchTickets = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await ticketService.listTickets({
-        status: filters.status || undefined,
-        search: filters.search || undefined,
-        sort: filters.sort || undefined,
-        page,
-        limit,
-      });
-      setTickets(result.items);
-      setPagination(result.pagination);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load tickets');
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, page, limit]);
+  // TODO(STUDENT): Implement the TicketContext data-fetching function.
+  // It should:
+  //   1. Set loading true, clear any previous error
+  //   2. Call ticketService.listTickets(...) with the current filters
+  //      (status/search/sort), page, and limit
+  //   3. On success, store the result's `items` into `tickets` and its
+  //      `pagination` into `pagination`
+  //   4. On failure, store a readable message into `error`
+  //   5. Always set loading false when done, success or failure
+  // Pattern to follow: this is a fetch-and-set-state async function, the
+  // exact same shape as pages/Dashboard.jsx's data-fetching effect, or
+  // components/NotificationBell.jsx's `load()` function - both already
+  // call a service function and store the result into local state with
+  // a try/catch/finally around it.
+  // Test it: once implemented, visiting /tickets should populate the
+  // ticket grid. Right now it never does - `tickets` stays an empty array
+  // forever, no matter what filters/page you set.
+  const fetchTickets = useCallback(async () => {}, [filters, page, limit]);
 
   const value = useMemo(
     () => ({

@@ -31,7 +31,7 @@ export default function TicketDetail() {
   const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (signal) => {
     setLoading(true);
     setError(null);
 
@@ -54,6 +54,28 @@ export default function TicketDetail() {
   }, [id]);
 
   useEffect(() => {
+    // TODO(STUDENT): This effect fetches data but never cleans up if the
+    // component unmounts before the fetch resolves (e.g. the user clicks
+    // to a different ticket quickly) - the fetch keeps running and calls
+    // setTicket/setComments/setActivity/setError/setLoading on a component
+    // that's no longer mounted.
+    // Build:
+    //   1. `const controller = new AbortController();`
+    //   2. Pass `controller.signal` into `loadAll(...)` below - loadAll
+    //      already accepts a `signal` parameter above, it just isn't used
+    //      yet.
+    //   3. Inside loadAll, guard every `setX(...)` call with
+    //      `if (signal.aborted) return;` immediately before it.
+    //   4. Return `() => controller.abort();` from this effect so
+    //      unmounting (or `id` changing again) cancels the stale fetch.
+    // Pattern to follow: components/ChatBox.jsx's setup effect already
+    // solves the same problem with a plain `cancelled` boolean flag
+    // instead of AbortController - same idea (stop touching state once
+    // told to stop caring), different mechanism.
+    // Test it: hard to see as a visible bug directly, but you can confirm
+    // it's wired correctly by adding a temporary console.log inside the
+    // `if (signal.aborted)` branches and quickly navigating away from a
+    // ticket detail page mid-load.
     loadAll();
   }, [loadAll]);
 

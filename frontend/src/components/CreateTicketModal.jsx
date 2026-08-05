@@ -51,9 +51,32 @@ export default function CreateTicketModal({ isOpen, onClose, onCreated }) {
   return (
     <Modal title="Create Ticket" isOpen={isOpen} onClose={onClose}>
       <form onSubmit={handleSubmit} className="form">
+        {/*
+          TODO(STUDENT): Add client-side validation feedback for this
+          form, shown to the user before they even hit submit (not just
+          the server's error message after a failed request, which
+          `error` below already handles).
+          Build: track a validation message per field (e.g. a
+          `fieldErrors` object in state, or one useState per field), and
+          show it inline under the relevant input - the same pattern
+          backend/src/validators/*.js already encode server-side (title:
+          3-200 chars, description: at least 10 chars, category:
+          required) - mirror those same rules here so the user finds out
+          immediately, not after a round-trip to the server.
+          Pattern to follow: the `{error && <p className="form-error">...}`
+          line further down this file already shows how this app displays
+          a validation-style message - do the same thing per-field, closer
+          to each input.
+          Test it: typing a 2-character title (or leaving description
+          blank) should show an inline message and disable/block
+          submission, without needing to hit the server at all. Right now
+          nothing stops you from submitting an empty or too-short form
+          client-side (validators/ticketValidators.js's createTicketValidator
+          is also a TODO on the backend, so right now neither side checks).
+        */}
         <label>
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={200} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
 
         <label>
@@ -61,8 +84,6 @@ export default function CreateTicketModal({ isOpen, onClose, onCreated }) {
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            required
-            minLength={10}
             rows={4}
           />
         </label>

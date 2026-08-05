@@ -19,7 +19,25 @@ export function AuthProvider({ children }) {
       // Best-effort - the client-side session is cleared regardless.
     }
     clearSession();
-    disconnectSocket();
+
+    // TODO(STUDENT): Disconnect the socket here too (call
+    // `disconnectSocket()`, already imported at the top of this file).
+    // Why this matters: connectSocket()'s singleton guard is
+    // `if (socket?.connected) return socket;` (see
+    // sockets/socketClient.js) - if the old socket is never disconnected
+    // on logout, the NEXT login's connectSocket() call finds it still
+    // connected and just returns that same, still-authenticated-as-the-
+    // previous-user socket instead of creating a fresh one.
+    // Pattern to follow: the onSessionExpired handler a few lines below
+    // in this same file already calls disconnectSocket() alongside
+    // clearSession() - do the same thing here.
+    // Test it: log in as the Requester, log out (without this fix), then
+    // log in as the Agent in the same browser tab - open a ticket the
+    // Agent shouldn't have access to and confirm you do NOT still receive
+    // the Requester's chat/notification events. With the bug present, the
+    // stale socket connection can keep delivering the previous user's
+    // real-time events until a full page refresh.
+
     setUser(null);
   }, []);
 

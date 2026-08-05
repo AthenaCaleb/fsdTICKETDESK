@@ -13,10 +13,26 @@ import { joinTicketRoom, leaveTicketRoom, sendChatMessage, onChatMessage } from 
 export default function ChatBox({ ticketId }) {
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
-  const [draft, setDraft] = useState('');
   const [error, setError] = useState(null);
   const [joined, setJoined] = useState(false);
   const bottomRef = useRef(null);
+
+  // TODO(STUDENT): Add the message-input state (`const [draft, setDraft] =
+  // useState('');`) and wire it into the <input> below (`value={draft}`,
+  // `onChange={(e) => setDraft(e.target.value)}`), and make handleSend
+  // actually emit the message over the socket.
+  // Pattern to follow: `sockets/socketClient.js` already exports
+  // `sendChatMessage(ticketId, message)` (imported at the top of this
+  // file) - it returns a Promise that resolves once the server
+  // acknowledges the send, exactly like `joinTicketRoom` above already
+  // being awaited in this same file's setup effect. handleSend below
+  // already has the right shape (prevent default, guard against an empty
+  // draft, try/catch around the async call) - it's just missing the
+  // actual `await sendChatMessage(...)` call and clearing the draft
+  // afterward.
+  // Test it: type a message and hit Send (or Enter) - it should appear in
+  // the chat for anyone else viewing the same ticket, live, and the input
+  // should clear. Right now the input doesn't even accept typing.
 
   useEffect(() => {
     let unsubscribe = () => {};
@@ -57,13 +73,6 @@ export default function ChatBox({ ticketId }) {
 
   async function handleSend(e) {
     e.preventDefault();
-    if (!draft.trim()) return;
-    try {
-      await sendChatMessage(ticketId, draft.trim());
-      setDraft('');
-    } catch (err) {
-      setError(err.message || 'Failed to send message');
-    }
   }
 
   return (
@@ -82,12 +91,10 @@ export default function ChatBox({ ticketId }) {
       <form className="chat-input-row" onSubmit={handleSend}>
         <input
           type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
           placeholder={joined ? 'Type a message...' : 'Connecting...'}
           disabled={!joined}
         />
-        <button type="submit" disabled={!joined || !draft.trim()}>
+        <button type="submit" disabled={!joined}>
           Send
         </button>
       </form>
