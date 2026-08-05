@@ -3,6 +3,7 @@ import Category from '../models/Category.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import * as stateMachine from '../utils/ticketStateMachine.js';
+import * as queryBuilder from '../utils/ticketQueryBuilder.js';
 import * as activityLogService from './activityLogService.js';
 import * as notificationService from './notificationService.js';
 
@@ -36,32 +37,23 @@ export async function createTicket(user, payload, requestId) {
  * Lists tickets scoped by role: Requesters only ever see their own tickets
  * (enforced here, not just at the route level, so a crafted query string
  * can't widen the result set); Agents/Admins can see everything and filter.
+ *
+ * Filtering, sorting, and pagination are delegated to
+ * utils/ticketQueryBuilder.js - see that file for the three pieces still
+ * left as TODOs (items 14-16).
  */
-export async function listTickets(user, { status, page = 1, limit = 10, sort = '-createdAt', search } = {}) {
-  const query = {};
+export async function listTickets(user, { status, page, limit, sort, search } = {}) {
+  let query = queryBuilder.buildBaseFilter(user, { status });
+  query = queryBuilder.applySearchFilter(query, search);
 
-  if (user.role === 'Requester') {
-    query.createdBy = user.id;
-  }
-
-  if (status) {
-    query.status = status;
-  }
-
-  if (search) {
-    query.$or = [
-      { title: { $regex: search, $options: 'i' } },
-      { description: { $regex: search, $options: 'i' } },
-    ];
-  }
-
-  const skip = (page - 1) * limit;
+  const resolvedSort = queryBuilder.resolveSort(sort);
+  const { page: resolvedPage, limit: resolvedLimit, skip } = queryBuilder.resolvePagination({ page, limit });
 
   const [items, total] = await Promise.all([
     Ticket.find(query)
-      .sort(sort)
+      .sort(resolvedSort)
       .skip(skip)
-      .limit(Number(limit))
+      .limit(resolvedLimit)
       .populate('category', 'name defaultPriority')
       .populate('createdBy', 'name email role')
       .populate('assignedTo', 'name email role'),
@@ -70,7 +62,7 @@ export async function listTickets(user, { status, page = 1, limit = 10, sort = '
 
   return {
     items,
-    pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / limit) },
+    pagination: { page: resolvedPage, limit: resolvedLimit, total, pages: Math.ceil(total / resolvedLimit) },
   };
 }
 

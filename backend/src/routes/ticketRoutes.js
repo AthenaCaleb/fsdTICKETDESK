@@ -78,6 +78,11 @@ router.use(authenticate);
 // get their own tickets back), so no extra permit() gate is needed here -
 // "view all tickets" vs "view own tickets" is a query-shape decision, not
 // an allow/deny one.
+// TODO(STUDENT): Once you've built middlewares/rateLimiter.js's
+// ticketCreateRateLimiter, import it at the top of this file and add it
+// to the .post(...) chain below (first, before requireRequestId - rate
+// limiting should reject an over-quota client before spending any work
+// validating their request).
 router
   .route('/')
   .get(listTicketsValidator, validate, ticketController.listTickets)
@@ -214,6 +219,22 @@ router.post(
  *     responses:
  *       201: { description: Comment added }
  */
+// TODO(STUDENT): Require a custom header on this endpoint too, the same
+// way POST /tickets already requires `x-request-id` (see
+// middlewares/requireRequestId.js and its use a little further up in
+// this same file, on the `.route('/')` .post(...) chain).
+// Build: either reuse requireRequestId as-is (add it to the .post(...)
+// chain below, first, before addCommentValidator), or write a new
+// middleware requiring a different header if you'd rather practice
+// building one from scratch - middlewares/requireRequestId.js is a
+// ~15-line file, a good template either way.
+// Then, mirror how ticketService.createTicket() threads requestId through
+// into its ActivityLog entry's metadata (see services/ticketService.js) -
+// do the same in services/commentService.js's addComment(), so the
+// header actually ends up recorded somewhere, not just checked and
+// discarded.
+// Test it: POST /api/tickets/:id/comments without an x-request-id header
+// should 400 once wired in. Right now it succeeds without one.
 router
   .route('/:id/comments')
   .get(ticketIdParamValidator, validate, loadTicket, permit('viewTicket'), commentController.listComments)

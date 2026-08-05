@@ -1,12 +1,27 @@
 import { body, param, query } from 'express-validator';
 import { STATUSES } from '../utils/ticketStateMachine.js';
 
-export const createTicketValidator = [
-  body('title').isString().trim().isLength({ min: 3, max: 200 }).withMessage('Title must be 3-200 characters'),
-  body('description').isString().trim().isLength({ min: 10 }).withMessage('Description must be at least 10 characters'),
-  body('category').isMongoId().withMessage('A valid category id is required'),
-  body('priority').optional().isIn(['Low', 'Medium', 'High']).withMessage('Invalid priority'),
-];
+// TODO(STUDENT): Build the validation chain for POST /api/tickets.
+// It should require:
+//   - title: a string, 3-200 characters
+//   - description: a string, at least 10 characters
+//   - category: a valid Mongo ObjectId
+//   - priority: optional, but if present must be one of Low/Medium/High
+// Pattern to follow: assignTicketValidator and changeStatusValidator below
+// show the exact express-validator shape used everywhere else in this
+// file - body('field').isX().withMessage('...'), chained, one array entry
+// per field. listTicketsValidator also shows `.optional()` for a field
+// that isn't required.
+// Why this matters: right now this array is empty, so nothing is checked
+// before the request reaches the controller - ticketService.createTicket()
+// still guards against an unknown/invalid category (you'll get a clean
+// error either way), but a malformed category id that isn't even a valid
+// ObjectId shape will crash through as an unhandled 500 instead of a clean
+// 400, and a 2-character title or 1-word description will be silently
+// accepted.
+// Test it: POST /api/tickets with a 2-character title should 400 once
+// implemented. Right now it succeeds (201).
+export const createTicketValidator = [];
 
 export const listTicketsValidator = [
   query('status').optional().isIn(STATUSES).withMessage('Invalid status filter'),

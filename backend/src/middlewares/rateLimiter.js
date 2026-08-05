@@ -32,3 +32,20 @@ export const authRateLimiter =
           );
         },
       });
+
+// TODO(STUDENT): Build a second rate limiter, this time for ticket
+// creation (POST /api/tickets), and wire it into
+// routes/ticketRoutes.js's POST '/' route (it isn't wired in anywhere
+// yet - this export exists but nothing currently imports it).
+// Pattern to follow: authRateLimiter immediately above is the exact
+// shape to copy - same test-mode no-op guard, same rateLimit({...})
+// options shape, same fail() call in the handler. Pick your own
+// window/max (e.g. 20 tickets per 15 minutes per IP is reasonable) via
+// new config values, or hardcode reasonable numbers directly here to
+// start.
+// Why this matters: right now nothing stops a single client from
+// scripting hundreds of ticket-creation requests in a loop.
+// Test it: script 25+ rapid POST /api/tickets requests from the same IP -
+// once wired in, requests beyond your configured max should get a 429
+// with the shared error format, the same way excess login attempts do.
+export const ticketCreateRateLimiter = (req, res, next) => next();
