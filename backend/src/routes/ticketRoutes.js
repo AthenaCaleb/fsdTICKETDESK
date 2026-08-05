@@ -83,6 +83,12 @@ router.use(authenticate);
 // to the .post(...) chain below (first, before requireRequestId - rate
 // limiting should reject an over-quota client before spending any work
 // validating their request).
+// Pattern to follow: see middlewares/rateLimiter.js itself for the full
+// build - this is just the "wire it into the route" half of that same
+// item.
+// Test it: script 25+ rapid POST /api/tickets requests from one IP -
+// once wired in here (and built out in rateLimiter.js), excess requests
+// should 429.
 router
   .route('/')
   .get(listTicketsValidator, validate, ticketController.listTickets)
@@ -226,13 +232,15 @@ router.post(
 // Build: either reuse requireRequestId as-is (add it to the .post(...)
 // chain below, first, before addCommentValidator), or write a new
 // middleware requiring a different header if you'd rather practice
-// building one from scratch - middlewares/requireRequestId.js is a
-// ~15-line file, a good template either way.
-// Then, mirror how ticketService.createTicket() threads requestId through
-// into its ActivityLog entry's metadata (see services/ticketService.js) -
-// do the same in services/commentService.js's addComment(), so the
-// header actually ends up recorded somewhere, not just checked and
-// discarded.
+// building one from scratch. Then mirror how ticketService.createTicket()
+// threads requestId through into its ActivityLog entry's metadata (see
+// services/ticketService.js) - do the same in services/commentService.js's
+// addComment(), so the header actually ends up recorded somewhere, not
+// just checked and discarded.
+// Pattern to follow: middlewares/requireRequestId.js (a ~15-line file) is
+// the exact middleware to reuse or mirror, and its use a few lines up in
+// this same file on the '/' .post(...) chain shows how it's wired into a
+// route.
 // Test it: POST /api/tickets/:id/comments without an x-request-id header
 // should 400 once wired in. Right now it succeeds without one.
 router

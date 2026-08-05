@@ -43,7 +43,7 @@ const ticketSchema = new mongoose.Schema(
 //   - Would two separate single-field indexes on `status` and
 //     `assignedTo` serve this same query as well as one compound index?
 //     Why or why not?
-// Pattern to follow (for syntax only, not for the answer): the
+// Pattern to follow: for syntax only, not the answer itself - the
 // single-field index on the next line, `ticketSchema.index({ createdBy: 1
 // })`, shows the `ticketSchema.index({...})` call shape - a compound
 // version just lists more than one field in that object.
