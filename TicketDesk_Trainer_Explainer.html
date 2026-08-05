@@ -1,0 +1,2597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TicketDesk — Trainer Explainer</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/json.min.js"></script>
+<style>
+:root{
+  --navy:#0b1224; --navy2:#121b34; --ink:#0f172a; --paper:#f7f8fb; --panel:#ffffff;
+  --border:#e2e6ee; --muted:#5b6478; --text:#151a2b; --accent:#3454d1; --accent2:#7c3aed;
+  --ok:#0f9d58; --warn:#b8720a; --danger:#c0392b;
+  --fs-base:17px; --fs-h1:2.1rem; --fs-h2:1.5rem; --fs-h3:1.15rem;
+  --pad:1.5rem; --radius:10px;
+  --sidebar-w:280px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--paper); color:var(--text); font-size:var(--fs-base); line-height:1.6;
+}
+body.presentation{ --fs-base:21px; --fs-h1:2.6rem; --fs-h2:1.9rem; --fs-h3:1.4rem; --pad:2.25rem; }
+body.presentation .app{--sidebar-w:320px;}
+
+a{color:var(--accent);}
+h1,h2,h3,h4{line-height:1.25; margin:0 0 .6em 0;}
+h1{font-size:var(--fs-h1);}
+h2{font-size:var(--fs-h2); border-bottom:3px solid var(--accent); padding-bottom:.35em; display:inline-block;}
+h3{font-size:var(--fs-h3); color:var(--accent2);}
+p{margin:0 0 1em 0;}
+code{font-family:"SF Mono",Menlo,Consolas,monospace; background:#eef0f7; padding:.15em .4em; border-radius:4px; font-size:.92em;}
+pre{margin:0; border-radius:8px; overflow:auto;}
+pre code{background:transparent; padding:0;}
+
+.app{display:flex; min-height:100vh;}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  width:var(--sidebar-w); flex:0 0 var(--sidebar-w); background:linear-gradient(180deg,var(--navy),var(--navy2));
+  color:#dfe6ff; position:sticky; top:0; height:100vh; overflow-y:auto; padding:1.25rem 1rem;
+  display:flex; flex-direction:column; gap:.25rem;
+}
+.sidebar .brand{ font-weight:800; font-size:1.3rem; color:#fff; padding:.5rem .6rem 1rem; }
+.sidebar .brand small{display:block; font-weight:400; font-size:.7rem; color:#9fb0e0; margin-top:.25rem;}
+.nav-btn{
+  display:flex; align-items:center; gap:.6rem; text-align:left; width:100%; background:none; border:none;
+  color:#c7d1f2; padding:.65rem .7rem; border-radius:8px; cursor:pointer; font-size:.95rem; font-family:inherit;
+}
+.nav-btn .num{
+  width:1.6em; height:1.6em; border-radius:50%; background:rgba(255,255,255,.08); display:inline-flex;
+  align-items:center; justify-content:center; font-size:.75rem; font-weight:700; flex:0 0 auto;
+}
+.nav-btn:hover{ background:rgba(255,255,255,.06); color:#fff; }
+.nav-btn.active{ background:var(--accent); color:#fff; }
+.nav-btn.active .num{ background:rgba(255,255,255,.25); }
+
+.sidebar .toggle-row{ margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,.12); }
+.pmode-btn{
+  width:100%; padding:.6rem .7rem; border-radius:8px; border:1px solid rgba(255,255,255,.25); background:transparent;
+  color:#dfe6ff; cursor:pointer; font-size:.85rem; font-family:inherit;
+}
+.pmode-btn.on{ background:#fff; color:var(--navy); font-weight:700; }
+
+/* ---------- Content ---------- */
+.content{ flex:1; min-width:0; padding:2.25rem 3rem 5rem; max-width:1180px; }
+.panel{ display:none; animation:fadein .25s ease; }
+.panel.active{ display:block; }
+@keyframes fadein{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+.lead{ font-size:1.1em; color:var(--muted); max-width:70ch; }
+.card{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:var(--pad); margin-bottom:1.25rem; }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+@media (max-width:900px){ .grid2{grid-template-columns:1fr;} }
+
+.ascii{
+  background:var(--ink); color:#c9d6ff; padding:1.25rem; border-radius:var(--radius); overflow-x:auto;
+  font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.82em; line-height:1.5; white-space:pre;
+}
+
+/* Folder tree */
+.folder-tree{ list-style:none; margin:0; padding:0; }
+.folder-tree li{ margin:.35rem 0; }
+.folder-node{
+  display:inline-flex; align-items:center; gap:.5rem; padding:.4rem .65rem; border-radius:8px;
+  background:#eef1fb; border:1px solid var(--border); cursor:help; font-family:monospace; font-size:.95em;
+}
+.folder-node:hover{ background:var(--accent); color:#fff; }
+.folder-desc{ display:block; color:var(--muted); font-size:.92em; margin:.3rem 0 .1rem 1.9rem; }
+.folder-children{ margin-left:1.6rem; padding-left:1rem; border-left:2px dashed var(--border); }
+
+/* Tooltip */
+#tooltip{
+  position:fixed; z-index:999; max-width:340px; background:var(--ink); color:#fff; padding:.65rem .85rem;
+  border-radius:8px; font-size:.85rem; line-height:1.4; pointer-events:none; opacity:0; transform:translateY(4px);
+  transition:opacity .12s ease, transform .12s ease; box-shadow:0 10px 30px rgba(0,0,0,.25);
+}
+#tooltip.show{ opacity:1; transform:translateY(0); }
+
+/* Request trace */
+.trace-stages{ display:flex; flex-wrap:wrap; gap:.6rem; margin-bottom:1.25rem; }
+.trace-stage{
+  flex:1 1 120px; text-align:center; padding:.7rem .5rem; border-radius:8px; border:2px solid var(--border);
+  background:var(--panel); cursor:pointer; font-weight:600; font-size:.9em; position:relative;
+}
+.trace-stage .n{ display:block; font-size:1.3em; font-weight:800; color:var(--accent2); }
+.trace-stage.active{ border-color:var(--accent); background:#eef1ff; }
+.trace-stage:not(:last-child)::after{
+  content:"→"; position:absolute; right:-1.05rem; top:50%; transform:translateY(-50%); color:var(--muted); font-weight:400;
+}
+@media (max-width:900px){ .trace-stage:not(:last-child)::after{ display:none; } }
+.trace-panel{ display:none; }
+.trace-panel.active{ display:block; animation:fadein .2s ease; }
+
+/* Deep dive (why not obvious) */
+details.deepdive{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:.85rem; padding:0; }
+details.deepdive > summary{
+  cursor:pointer; padding:.9rem 1.1rem; font-weight:700; list-style:none; display:flex; align-items:center; gap:.6rem;
+}
+details.deepdive > summary::-webkit-details-marker{ display:none; }
+details.deepdive > summary::before{ content:"▸"; color:var(--accent); transition:transform .15s ease; }
+details.deepdive[open] > summary::before{ transform:rotate(90deg); }
+details.deepdive .teaser{ font-weight:400; color:var(--muted); margin-left:.3rem; }
+.dd-body{ padding:0 1.1rem 1.1rem; }
+.dd-label{ font-weight:700; color:var(--accent2); font-size:.85em; text-transform:uppercase; letter-spacing:.03em; margin:.9rem 0 .3rem; }
+.dd-spoken{ background:#fff7e0; border-left:4px solid var(--warn); padding:.7rem .9rem; border-radius:6px; font-style:italic; }
+.dd-loc{ font-family:monospace; color:var(--muted); font-size:.85em; }
+
+/* Cheat sheet table */
+.filter-row{ display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+.filter-chip{
+  padding:.35rem .8rem; border-radius:999px; border:1px solid var(--border); background:var(--panel);
+  cursor:pointer; font-size:.85em; font-family:inherit;
+}
+.filter-chip.active{ background:var(--accent); color:#fff; border-color:var(--accent); }
+table.cheat{ width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+table.cheat th{ background:var(--ink); color:#fff; text-align:left; padding:.7rem .9rem; font-size:.82em; text-transform:uppercase; letter-spacing:.03em;}
+table.cheat td{ padding:.65rem .9rem; border-top:1px solid var(--border); vertical-align:top; font-size:.92em; }
+table.cheat tr.group-row td{ background:#eef1fb; font-weight:700; color:var(--accent); }
+table.cheat td.path{ font-family:monospace; white-space:nowrap; cursor:help; }
+table.cheat tr:hover td{ background:#f9fafc; }
+
+/* Narration script */
+.day-tabs{ display:flex; gap:.5rem; margin-bottom:1.25rem; }
+.day-tab{ padding:.5rem 1.1rem; border-radius:8px; border:1px solid var(--border); background:var(--panel); cursor:pointer; font-weight:600; }
+.day-tab.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+.hour-panels{ display:none; }
+.hour-panels.active{ display:block; }
+.hour-card{ background:var(--panel); border:1px solid var(--border); border-left:5px solid var(--accent); border-radius:var(--radius); padding:1.1rem 1.3rem; margin-bottom:1rem; }
+.hour-card h3{ margin-bottom:.3rem; }
+.hour-card .files{ font-family:monospace; font-size:.85em; color:var(--accent2); margin-bottom:.5rem; }
+.hour-card .transition{ margin-top:.7rem; padding-top:.7rem; border-top:1px dashed var(--border); color:var(--muted); font-style:italic; }
+
+/* Q&A */
+.qa-topic{ margin-bottom:2rem; }
+.qa-item{ background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.2rem; margin-bottom:.75rem; }
+.qa-item .q{ font-weight:700; margin-bottom:.4rem; }
+.qa-item.trick{ border-left:5px solid var(--danger); }
+.qa-item.trick .q::before{ content:"🎯 TRICK Q — "; color:var(--danger); }
+
+/* Glossary */
+.glossary-grid{ columns:2; column-gap:2rem; }
+@media (max-width:900px){ .glossary-grid{ columns:1; } }
+.gterm{ break-inside:avoid; margin-bottom:1rem; }
+.gterm dt{ font-weight:700; color:var(--accent); }
+.gterm dd{ margin:.15rem 0 0; color:var(--text); }
+
+/* Demo runbook */
+.runbook-step{ display:flex; gap:1rem; margin-bottom:1.1rem; }
+.runbook-step .step-num{
+  flex:0 0 auto; width:2rem; height:2rem; border-radius:50%; background:var(--accent); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.9em;
+}
+.runbook-step .step-body{ flex:1; }
+.runbook-step h4{ margin-bottom:.35rem; }
+
+.badge-role{ display:inline-block; padding:.1rem .55rem; border-radius:999px; font-size:.75em; font-weight:700; }
+.badge-admin{ background:#fde9e9; color:var(--danger); }
+.badge-agent{ background:#fff2d6; color:var(--warn); }
+.badge-requester{ background:#e0edff; color:var(--accent); }
+
+@media (prefers-color-scheme:dark){
+  :root{ --paper:#0e1220; --panel:#171c2e; --text:#e6e9f5; --muted:#9aa3c0; --border:#2a3150; }
+  code{ background:#232a45; color:#e6e9f5; }
+  .folder-node{ background:#232a45; }
+  .filter-chip{ background:var(--panel); }
+  table.cheat tr.group-row td{ background:#232a45; }
+  table.cheat tr:hover td{ background:#1d2338; }
+  .dd-spoken{ background:#2a2410; }
+}
+
+/* ---------- Cross-reference links (narration script -> real content) ---------- */
+.xref{
+  color:var(--accent2); text-decoration:underline; text-decoration-style:dashed; text-underline-offset:3px;
+  cursor:pointer; font-weight:600;
+}
+.xref:hover{ color:var(--accent); }
+
+/* ---------- Jump-to highlight flash ---------- */
+@keyframes flashHighlight{
+  0%{ box-shadow:0 0 0 0 rgba(52,84,209,0); background-color:#fff4cf; }
+  15%{ box-shadow:0 0 0 4px rgba(242,169,59,.55); background-color:#fff4cf; }
+  100%{ box-shadow:0 0 0 0 rgba(242,169,59,0); background-color:transparent; }
+}
+.jump-flash{ animation:flashHighlight 1.8s ease; border-radius:8px; }
+
+/* ---------- Deep-dive numbering + controls ---------- */
+.dd-num{
+  display:inline-flex; align-items:center; justify-content:center; width:1.7em; height:1.7em; border-radius:50%;
+  background:var(--accent); color:#fff; font-size:.7rem; font-weight:800; flex:0 0 auto;
+}
+.dd-controls{ display:flex; gap:.6rem; margin-bottom:1rem; }
+.dd-controls button{
+  padding:.4rem .9rem; border-radius:8px; border:1px solid var(--border); background:var(--panel);
+  cursor:pointer; font-size:.82rem; font-weight:600; color:var(--text); font-family:inherit;
+}
+.dd-controls button:hover{ border-color:var(--accent); color:var(--accent); }
+
+/* ---------- Mini table-of-contents (section 5 overview) ---------- */
+.toc-mini{ display:grid; grid-template-columns:1fr 1fr; gap:.35rem .8rem; margin-bottom:1.5rem; }
+@media (max-width:900px){ .toc-mini{ grid-template-columns:1fr; } }
+.toc-mini a{
+  display:flex; align-items:center; gap:.5rem; padding:.35rem .6rem; border-radius:8px; font-size:.85rem;
+  text-decoration:none; color:var(--text); background:var(--panel); border:1px solid var(--border);
+}
+.toc-mini a:hover{ border-color:var(--accent); color:var(--accent); }
+.toc-mini .dd-num{ width:1.4em; height:1.4em; font-size:.65rem; }
+
+/* ---------- Sidebar search ---------- */
+.search-wrap{ position:relative; margin:.25rem 0 .75rem; }
+#siteSearch{
+  width:100%; padding:.55rem .7rem; border-radius:8px; border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.06); color:#fff; font-size:.85rem; font-family:inherit;
+}
+#siteSearch::placeholder{ color:#9fb0e0; }
+#siteSearch:focus{ outline:2px solid var(--accent); background:rgba(255,255,255,.1); }
+#searchResults{
+  position:absolute; top:calc(100% + 6px); left:0; right:0; max-height:70vh; overflow-y:auto;
+  background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 20px 50px rgba(0,0,0,.35);
+  z-index:200; display:none;
+}
+#searchResults.show{ display:block; }
+#searchResults .res-item{
+  display:block; width:100%; text-align:left; padding:.6rem .8rem; border:none; background:none; cursor:pointer;
+  border-bottom:1px solid var(--border); font-family:inherit;
+}
+#searchResults .res-item:last-child{ border-bottom:none; }
+#searchResults .res-item:hover{ background:var(--paper); }
+#searchResults .res-kind{
+  display:inline-block; font-size:.65rem; font-weight:800; text-transform:uppercase; letter-spacing:.03em;
+  color:#fff; background:var(--accent2); padding:.1rem .5rem; border-radius:999px; margin-bottom:.3rem;
+}
+#searchResults .res-title{ font-weight:700; color:var(--text); font-size:.88rem; margin-bottom:.15rem; }
+#searchResults .res-snippet{ color:var(--muted); font-size:.78rem; line-height:1.4; }
+#searchResults .res-empty{ padding:1rem; color:var(--muted); font-size:.85rem; text-align:center; }
+@media (prefers-color-scheme:dark){
+  #searchResults{ background:var(--panel); }
+  #searchResults .res-item:hover{ background:var(--paper); }
+}
+
+/* ---------- Floating toolbar: menu toggle + fullscreen (always reachable, even with the sidebar hidden) ---------- */
+.floating-toolbar{ position:fixed; top:14px; right:18px; z-index:250; display:flex; gap:.5rem; }
+.toolbar-btn{
+  width:2.7rem; height:2.7rem; border-radius:10px; border:1px solid var(--border); background:var(--panel);
+  color:var(--text); font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 16px rgba(15,23,42,.16); font-family:inherit; line-height:1;
+}
+.toolbar-btn:hover{ border-color:var(--accent); color:var(--accent); }
+
+/* ---------- Collapsible sidebar ---------- */
+.sidebar{ transition:flex-basis .25s ease, opacity .2s ease, padding .25s ease, width .25s ease; }
+.app.sidebar-hidden .sidebar{ flex:0 0 0; width:0; min-width:0; padding:0; opacity:0; overflow:hidden; border:none; }
+
+/* ---------- Prev/Next lesson bar ---------- */
+.lesson-nav{
+  position:fixed; left:var(--sidebar-w); right:0; bottom:0; z-index:150; display:flex; align-items:center;
+  justify-content:space-between; gap:1rem; padding:.7rem 1.5rem; background:rgba(255,255,255,.92);
+  border-top:1px solid var(--border); backdrop-filter:blur(6px); transition:left .25s ease;
+}
+.app.sidebar-hidden ~ .lesson-nav{ left:0; }
+.lesson-nav-btn{
+  display:flex; align-items:center; gap:.5rem; padding:.6rem 1.1rem; border-radius:10px; border:1px solid var(--border);
+  background:var(--panel); color:var(--text); font-size:.85rem; font-weight:700; cursor:pointer; font-family:inherit;
+  max-width:40%;
+}
+.lesson-nav-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
+.lesson-nav-btn:disabled{ opacity:.35; cursor:default; }
+.lesson-nav-btn .lesson-nav-label{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lesson-nav-position{ color:var(--muted); font-size:.8rem; font-weight:700; flex:0 0 auto; }
+@media (prefers-color-scheme:dark){
+  .lesson-nav{ background:rgba(14,18,32,.92); }
+}
+@media (max-width:700px){
+  .lesson-nav-btn .lesson-nav-label{ display:none; }
+}
+</style>
+</head>
+<body>
+<div id="tooltip"></div>
+<div class="app">
+  <nav class="sidebar">
+    <div class="brand">TicketDesk<small>Trainer Explainer — 2-Day Workshop</small></div>
+    <div class="search-wrap">
+      <input type="search" id="siteSearch" placeholder="Search everything (e.g. bcrypt, index, refresh)..." autocomplete="off">
+      <div id="searchResults"></div>
+    </div>
+    <button class="nav-btn" data-target="sec-1"><span class="num">1</span> Architecture Overview</button>
+    <button class="nav-btn" data-target="sec-2"><span class="num">2</span> Folder Walkthrough</button>
+    <button class="nav-btn" data-target="sec-3"><span class="num">3</span> Request Trace</button>
+    <button class="nav-btn" data-target="sec-4"><span class="num">4</span> Key Patterns</button>
+    <button class="nav-btn" data-target="sec-5"><span class="num">5</span> Why Not Obvious</button>
+    <button class="nav-btn" data-target="sec-6"><span class="num">6</span> Cheat Sheet</button>
+    <button class="nav-btn" data-target="sec-7"><span class="num">7</span> Narration Script</button>
+    <button class="nav-btn" data-target="sec-8"><span class="num">8</span> Q&amp;A Bank</button>
+    <button class="nav-btn" data-target="sec-9"><span class="num">9</span> Glossary</button>
+    <button class="nav-btn" data-target="sec-10"><span class="num">10</span> Demo Runbook</button>
+    <div class="toggle-row">
+      <button class="pmode-btn" id="pmodeBtn">🖥 Presentation Mode: OFF</button>
+    </div>
+  </nav>
+
+  <main class="content">
+
+  <!-- ============ SECTION 1: ARCHITECTURE OVERVIEW ============ -->
+  <section id="sec-1" class="panel active">
+    <h1>1. Architecture Overview</h1>
+    <p class="lead">Say this out loud before showing any code: TicketDesk is a MERN app with an internal
+    support-ticket workflow. Three roles — Admin, Agent, Requester — share the same ticket collection, but what
+    each of them can <em>see</em> and <em>do</em> to a ticket is governed by one central permission matrix, and
+    what <em>state</em> a ticket can be in is governed by one central state machine. Neither of those rules lives
+    twice. Everything else in the codebase — the folder layout, the response envelope, the service layer — exists
+    to keep those two rule-sets the single source of truth, no matter which of the six ways a request can reach
+    them (REST from three roles, or a live socket event).</p>
+
+    <div class="card">
+      <h3>Request flow (REST)</h3>
+      <div class="ascii">Client (React)
+   │  fetch/axios call, Authorization: Bearer &lt;accessToken&gt;
+   ▼
+Routes            (backend/src/routes/*.js)
+   │  declares the URL + which middlewares run, in order
+   ▼
+Middleware chain  (auth → validate → loadTicket → permit)
+   │  auth.js verifies the JWT + loads req.user
+   │  validate.js rejects malformed input before it goes further
+   │  loadTicket.js fetches the Ticket doc onto req.ticket
+   │  permit.js asks utils/ticketPermissions.js "is this allowed?"
+   ▼
+Controller        (backend/src/controllers/*.js)
+   │  translates HTTP ⇄ service call. No business logic here.
+   ▼
+Service           (backend/src/services/*.js)
+   │  the actual business logic: state machine check, ActivityLog
+   │  write, Notification fan-out, Socket.io emit
+   ▼
+Model             (backend/src/models/*.js — Mongoose schemas)
+   ▼
+MongoDB</div>
+    </div>
+
+    <div class="card">
+      <h3>Request flow (real-time / Socket.io)</h3>
+      <div class="ascii">Client (socket.io-client, same JWT access token in the handshake)
+   │  socket.emit('chat:send', { ticketId, message })
+   ▼
+sockets/index.js  — io.use(socketAuthMiddleware) verifies the JWT
+                     on EVERY connection, not just page load
+   ▼
+sockets/chatSocket.js — re-checks utils/ticketPermissions.js
+                          (same rules the REST layer uses)
+   ▼
+services/chatService.js  — THE SAME SERVICE LAYER
+   │  persists to ChatMessage (source of truth)
+   ▼
+MongoDB
+   │
+   ▼
+io.to(`ticket:${id}`).emit('chat:message', payload)
+   │  broadcast back to everyone in that ticket's room only
+   ▼
+Client(s) currently viewing that ticket update live</div>
+      <p style="margin-top:1rem">The point to land here: <strong>Socket.io does not have its own copy of the
+      business logic.</strong> <code>chatSocket.js</code> is a thin adapter that re-validates permissions and then
+      calls straight into <code>chatService.js</code> — the identical function the REST layer would use if chat
+      were REST-only. One rule-set, two transports.</p>
+    </div>
+
+    <div class="card">
+      <h3>Why this shape, in one sentence per layer</h3>
+      <p><strong>Routes</strong> exist so you can see, in one file per resource, the entire public surface area of
+      the API and its middleware order at a glance — no business logic competes for your attention.
+      <strong>Middleware</strong> exists so cross-cutting concerns (who are you, is this well-formed, are you
+      allowed) are enforced identically on every route that opts in, instead of re-implemented per handler.
+      <strong>Controllers</strong> exist purely as a translation layer between HTTP and plain JavaScript function
+      calls — thin enough that swapping Express for something else would barely touch <code>services/</code>.
+      <strong>Services</strong> exist because the real rules (state machine, permission matrix, notification
+      fan-out) need to be callable from more than one entry point (REST <em>and</em> Socket.io) without copy-paste.
+      <strong>Models</strong> exist so schema shape and indexes live in exactly one place.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2: FOLDER WALKTHROUGH ============ -->
+  <section id="sec-2" class="panel">
+    <h1>2. Folder-by-Folder Walkthrough</h1>
+    <p class="lead">Hover any folder name for the "why it's separated from its sibling" note — the deeper
+    reasoning, not just the one-liner already printed underneath it.</p>
+
+    <div class="card">
+      <h2 style="border:none; padding:0;">backend/src/</h2>
+      <ul class="folder-tree">
+        <li>
+          <span class="folder-node" data-tip="Route files are middleware-composition manifests. If a route file contains a Mongoose query or an if/else deciding business outcomes, that's the #1 sign the layering has broken down — it belongs in services/.">routes/</span>
+          <span class="folder-desc">Declares every endpoint + its middleware chain (auth → validate → loadTicket → permit → controller). Zero business logic — see <a class="xref" data-goto-section="sec-4" data-goto-el="kp-servicelayer">why controllers/services are split out instead of merged in here</a>.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="Controllers are deliberately 'boring' — every one is 3-6 lines: pull params off req, call one service function, call success()/fail(). That boringness is the point: it means a student reviewing a PR can tell at a glance whether a controller does anything it shouldn't.">controllers/</span>
+          <span class="folder-desc">Translates an HTTP request into a service call and a service result into an HTTP response. Nothing else — no Mongoose, no permission checks, no state-machine logic.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="services/ is the one folder that both REST controllers AND the Socket.io handlers import from. That's the tell for why it exists as its own layer: it's the part of the app that has to be reachable from two different transports.">services/</span>
+          <span class="folder-desc">All business logic: ticketService (workflow + assignment), authService (login/refresh/lockout), notificationService, chatService, activityLogService, and the storage adapter (services/storage/).</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="middlewares/ vs services/: middleware only ever sees (req, res, next) and decides pass/fail — it never returns domain data. The moment a function needs to return 'the ticket with these comments' instead of yes/no, it belongs in services/, not here.">middlewares/</span>
+          <span class="folder-desc">auth.js, permit.js, validate.js, loadTicket.js, rateLimiter.js, upload.js, errorHandler.js, asyncHandler.js, requireRequestId.js, requireRole.js, notFound.js, httpLogger.js.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="Models hold schema + indexes + tiny instance methods (comparePassword, isLocked, toSafeObject) — never business rules like 'can this user assign this ticket'. That question is answered in utils/ticketPermissions.js instead, on purpose, so it's testable without a database.">models/</span>
+          <span class="folder-desc">7 Mongoose schemas: User, Category, Ticket, Comment, ActivityLog, ChatMessage, Notification.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="Everything in utils/ is pure — no Express req/res, no Mongoose calls (ticketPermissions.js takes a plain {id, role} object, not a live user document). That purity is exactly why tests/unit/ can test the entire permission matrix and state machine without spinning up a database or a server.">utils/</span>
+          <span class="folder-desc">response.js (envelope), ApiError.js, asyncHandler.js's neighbor logger.js, jwt.js, ticketStateMachine.js, ticketPermissions.js — the two rulebooks, kept framework-agnostic on purpose.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="sockets/ is a second set of 'controllers' for a second transport. chatSocket.js does the same three jobs a route file's middleware chain does (auth already happened in the handshake, then permission check, then call the service) but as plain function calls instead of Express middleware, because Socket.io events aren't HTTP requests.">sockets/</span>
+          <span class="folder-desc">index.js (JWT handshake auth + connection lifecycle), chatSocket.js (room join/leave/send handlers), io.js (a registry so services can emit without importing server.js and creating a circular dependency).</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="config/ is split into env.js (reads process.env, defines every variable once) plus dev.js/prod.js (environment-specific overrides like trust proxy) plus index.js (picks one) — instead of scattering `if (process.env.NODE_ENV === 'production')` checks through the codebase.">config/</span>
+          <span class="folder-desc">env.js / dev.js / prod.js / index.js / db.js — one place that knows how to read the environment and connect to Mongo.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="docs/ exists as its own folder (not inlined in app.js) because the OpenAPI spec-builder (swagger-jsdoc) needs a resolvable __dirname-relative glob path to every routes/*.js file — keeping it separate makes that path obvious and stable if routes/ ever gets nested further.">docs/</span>
+          <span class="folder-desc">swagger.config.js — builds the OpenAPI spec by scanning JSDoc comments above every route.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="validators/ is one file per resource, not one giant validators.js, so a student adding a new endpoint only ever opens the one file that matches the route file they're already editing.">validators/</span>
+          <span class="folder-desc">express-validator chains, one file per resource, consumed by validate.js.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 style="border:none; padding:0;">frontend/src/</h2>
+      <ul class="folder-tree">
+        <li>
+          <span class="folder-node" data-tip="services/ is the ONLY folder allowed to import axios. Every other file — components, pages, context — calls a function from here instead. Grep the repo for 'axios' outside this folder and you should get zero hits; that's the enforcement mechanism, not a linter rule.">services/</span>
+          <span class="folder-desc">Every Axios call in the app: api.js (the shared instance + refresh-token interceptor), authService, ticketService, chatService, notificationService, categoryService, userService, tokenStorage.js.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="context/ vs services/: context holds STATE (what the current user/ticket-list looks like right now); services holds STATELESS functions (how to fetch/mutate that state from the server). A component that needs data calls a context hook, which internally calls a service function — components never call services/ directly for anything context already tracks.">context/</span>
+          <span class="folder-desc">AuthContext (current user + login/logout), TicketContext (ticket list/filters/pagination) — see <a class="xref" data-goto-section="sec-4" data-goto-el="kp-context">the prop-drilling problem this solves</a>.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="components/ holds things reused across 2+ pages with no page-specific knowledge baked in (Modal doesn't know it's showing a ticket form; FilterBar doesn't know what page it's on, it just reads TicketContext). pages/ holds the opposite: one-off screens that assemble components + fetch their own data.">components/</span>
+          <span class="folder-desc">TicketCard, Modal (generic — reused for create-ticket AND implicitly for any future confirm dialog), FilterBar, Pagination, ChatBox, NotificationBell, AttachmentUploader, CreateTicketModal, ProtectedRoute.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="pages/ components are the only ones allowed to own useEffect data-fetching triggered by route params (e.g. TicketDetail reading :id). Components under components/ receive data as props instead, which is what makes them reusable across pages in the first place.">pages/</span>
+          <span class="folder-desc">Login, TicketList, TicketDetail, Dashboard — one per route in App.jsx.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="layouts/ is separated from pages/ because AppLayout renders on every authenticated route via a shared &lt;Outlet/&gt; — it's not itself a route, it's the shell every route renders inside of. Folding it into pages/ would make it look like a 15th page instead of the thing wrapping all 14 of them.">layouts/</span>
+          <span class="folder-desc">AppLayout.jsx — Sidebar + Topbar (with NotificationBell) + &lt;Outlet/&gt;.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="hooks/ holds logic that is reusable but isn't UI and isn't server state — useDebounce is the one example here. It's deliberately NOT in utils/ (which has no React) or services/ (which has no React state) — it's the one folder that's specifically 'React logic with no visual output'.">hooks/</span>
+          <span class="folder-desc">useDebounce.js — the only custom hook in the app; see <a class="xref" data-goto-section="sec-5" data-goto-el="dd-7">why it exists instead of filtering on every keystroke</a>.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="utils/permissions.js on the frontend intentionally duplicates backend/src/utils/ticketPermissions.js's shape, not its trust level — it's read as 'what should I render', never as 'is this allowed'. The comment at the top of the file says this explicitly for exactly this reason.">utils/</span>
+          <span class="folder-desc">permissions.js — a client-side MIRROR of the server's permission matrix, used only to decide what to render, never trusted as the real gate.</span>
+        </li>
+        <li>
+          <span class="folder-node" data-tip="sockets/ (frontend) exports one singleton connection plus a handful of promise-wrapping helper functions around socket.emit's ack callback — so calling code can `await sendChatMessage(...)` instead of juggling a callback, without hiding that it's still one shared socket under the hood.">sockets/</span>
+          <span class="folder-desc">socketClient.js — the single Socket.io client instance for the whole app, created once after login.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3: REQUEST TRACE ============ -->
+  <section id="sec-3" class="panel">
+    <h1>3. Trace One Real Request, End to End</h1>
+    <p class="lead"><code>PATCH /api/tickets/:id/status</code> — click a stage below to see its actual code.
+    This is deliberately the request with the most moving parts (validation, ownership loading, the permission
+    matrix, the state machine, and three different side effects) so narrating it once covers almost every pattern
+    in the backend.</p>
+
+    <div class="trace-stages">
+      <div class="trace-stage active" data-trace="t1"><span class="n">1</span>Route</div>
+      <div class="trace-stage" data-trace="t2"><span class="n">2</span>Middleware</div>
+      <div class="trace-stage" data-trace="t3"><span class="n">3</span>Controller</div>
+      <div class="trace-stage" data-trace="t4"><span class="n">4</span>Service</div>
+      <div class="trace-stage" data-trace="t5"><span class="n">5</span>Model write</div>
+      <div class="trace-stage" data-trace="t6"><span class="n">6</span>Side effects</div>
+      <div class="trace-stage" data-trace="t7"><span class="n">7</span>Response</div>
+    </div>
+
+    <div class="trace-panel active" id="t1">
+      <div class="card">
+        <h3>1. The route definition</h3>
+        <p><code class="dd-loc">backend/src/routes/ticketRoutes.js</code> — every route in this file already sits
+        behind <code>router.use(authenticate)</code>, declared once near the top of the file:</p>
+        <pre><code class="language-javascript">router.use(authenticate);
+// ...
+router.patch(
+  '/:id/status',
+  changeStatusValidator,
+  validate,
+  loadTicket,
+  permit('changeStatus'),
+  ticketController.changeStatus
+);</code></pre>
+        <p>Read the middleware list left-to-right — it <em>is</em> the order of execution:
+        authenticate (file-level) → changeStatusValidator → validate → loadTicket → permit('changeStatus') →
+        the controller. Say out loud: "this line is the entire security and validation story for this endpoint,
+        readable without opening another file."</p>
+      </div>
+    </div>
+
+    <div class="trace-panel" id="t2">
+      <div class="card">
+        <h3>2. Every middleware it passes through</h3>
+        <p><strong>authenticate</strong> — <code class="dd-loc">middlewares/auth.js</code>. Verifies the Bearer
+        access token, re-fetches the user from the DB (so a deleted account is rejected immediately, not just at
+        token expiry), and attaches <code>req.user</code>. Fails → <code>401</code>.</p>
+        <pre><code class="language-javascript">const authenticate = asyncHandler(async (req, res, next) => {
+  const header = req.headers.authorization || '';
+  const [scheme, token] = header.split(' ');
+  if (scheme !== 'Bearer' || !token) {
+    throw ApiError.unauthorized('Missing or malformed Authorization header');
+  }
+  const payload = verifyAccessToken(token); // throws on invalid/expired
+  if (payload.type !== 'access') {
+    throw ApiError.unauthorized('Token is not an access token');
+  }
+  const user = await User.findById(payload.sub);
+  if (!user) throw ApiError.unauthorized('User account no longer exists');
+  req.user = { id: user._id.toString(), role: user.role, name: user.name, email: user.email };
+  next();
+});</code></pre>
+
+        <p><strong>changeStatusValidator → validate</strong> — <code class="dd-loc">validators/ticketValidators.js</code>
+        + <code class="dd-loc">middlewares/validate.js</code>. Confirms <code>:id</code> is a valid Mongo ObjectId
+        and <code>status</code> is one of the six known enum values. Fails → <code>400</code>, before a single
+        database query runs.</p>
+        <pre><code class="language-javascript">export const changeStatusValidator = [
+  param('id').isMongoId().withMessage('Invalid ticket id'),
+  body('status').isIn(STATUSES).withMessage('Invalid status value'),
+];</code></pre>
+
+        <p><strong>loadTicket</strong> — <code class="dd-loc">middlewares/loadTicket.js</code>. Fetches the Ticket
+        document once and attaches it as <code>req.ticket</code>, so neither <code>permit()</code> nor the
+        controller has to fetch it again. Fails → <code>400</code> (bad id shape) or <code>404</code> (no such
+        ticket).</p>
+        <pre><code class="language-javascript">const loadTicket = asyncHandler(async (req, res, next) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid ticket id');
+  const ticket = await Ticket.findById(id);
+  if (!ticket) throw ApiError.notFound('Ticket not found');
+  req.ticket = ticket;
+  next();
+});</code></pre>
+
+        <p><strong>permit('changeStatus')</strong> — <code class="dd-loc">middlewares/permit.js</code>. Asks the
+        permission matrix whether <code>req.user</code> may move <em>this specific</em> <code>req.ticket</code> to
+        <em>this specific</em> target status. Fails → <code>403</code>.</p>
+        <pre><code class="language-javascript">case 'changeStatus':
+  if (!permissions.canChangeStatus(user, ticket, req.body.status)) {
+    return next(ApiError.forbidden('You do not have permission to change this ticket\'s status'));
+  }
+  break;</code></pre>
+        <p>Note the third argument, <code>req.body.status</code> — this is the one case in the whole matrix that
+        needs to know the <em>target</em> status, because of the Reopen carve-out (see
+        <a class="xref" data-goto-section="sec-5" data-goto-el="dd-12">section 5, the canChangeStatus deep-dive</a>).</p>
+      </div>
+    </div>
+
+    <div class="trace-panel" id="t3">
+      <div class="card">
+        <h3>3. The controller — what it delegates vs. does itself</h3>
+        <p><code class="dd-loc">controllers/ticketController.js</code> — it does exactly three things: pull
+        values off <code>req</code>, call one service function, format the response. No branching, no Mongoose,
+        no permission logic.</p>
+        <pre><code class="language-javascript">export const changeStatus = asyncHandler(async (req, res) => {
+  const ticket = await ticketService.changeStatus(req.user, req.ticket, req.body.status);
+  return success(res, ticket, 'Ticket status updated');
+});</code></pre>
+        <p>Ask a student: "what would you have to change here if we swapped Express for Fastify?" Answer: nothing
+        below this line — the entire function body is framework-agnostic except for pulling values off
+        <code>req</code> and calling <code>success()</code>.</p>
+      </div>
+    </div>
+
+    <div class="trace-panel" id="t4">
+      <div class="card">
+        <h3>4. The service function — the actual business logic</h3>
+        <p><code class="dd-loc">services/ticketService.js</code> — this is where the state-machine check
+        actually happens:</p>
+        <pre><code class="language-javascript">export async function changeStatus(user, ticket, newStatus) {
+  stateMachine.assertTransition(ticket.status, newStatus, user.role);
+
+  const previousStatus = ticket.status;
+  ticket.status = newStatus;
+  await ticket.save();
+
+  await activityLogService.record(ticket._id, 'status_changed', user.id, {
+    from: previousStatus,
+    to: newStatus,
+  });
+
+  const notifyTargets = new Set();
+  if (ticket.createdBy) notifyTargets.add(ticket.createdBy.toString());
+  if (ticket.assignedTo) notifyTargets.add(ticket.assignedTo.toString());
+  notifyTargets.delete(user.id);
+
+  await Promise.all(
+    [...notifyTargets].map((recipientId) =>
+      notificationService.notify(recipientId, 'status_changed', ticket._id,
+        `Ticket "${ticket.title}" moved from ${previousStatus} to ${newStatus}`)
+    )
+  );
+
+  return ticket;
+}</code></pre>
+        <p><code>assertTransition</code> — <code class="dd-loc">utils/ticketStateMachine.js</code> — throws a 400
+        (illegal transition, e.g. Open→Resolved) or a 403 (role-restricted, e.g. an Agent trying
+        InProgress→Closed) <em>before</em> anything is written. This is the ONE place in the whole codebase that
+        decides whether a status change is legal — not the controller, not the model, not the frontend.</p>
+      </div>
+    </div>
+
+    <div class="trace-panel" id="t5">
+      <div class="card">
+        <h3>5. The model/DB write</h3>
+        <p><code class="dd-loc">models/Ticket.js</code> — <code>ticket.status = newStatus; await ticket.save();</code>
+        Nothing fancy here on purpose: the interesting validation already happened in the state machine, so this
+        write is a plain Mongoose document save. The schema itself still enforces the enum as a last-resort
+        guard:</p>
+        <pre><code class="language-javascript">status: { type: String, enum: STATUSES, default: 'Open' },</code></pre>
+        <p>Point out: even if every layer above this were somehow bypassed, Mongoose would still refuse to save a
+        value outside the six known statuses. Defense in depth.</p>
+      </div>
+    </div>
+
+    <div class="trace-panel" id="t6">
+      <div class="card">
+        <h3>6. The side effects it triggers</h3>
+        <p><strong>ActivityLog entry</strong> — <code class="dd-loc">services/activityLogService.js</code> — a
+        business-facing audit row shown in the ticket detail page's Activity panel:</p>
+        <pre><code class="language-javascript">export async function record(ticketId, action, performedById, metadata = {}) {
+  return ActivityLog.create({ ticket: ticketId, action, performedBy: performedById, metadata });
+}</code></pre>
+        <p><strong>Notification creation + Socket.io emit</strong> — <code class="dd-loc">services/notificationService.js</code>
+        — writes a <code>Notification</code> row, then best-effort pushes it over the recipient's personal socket
+        room:</p>
+        <pre><code class="language-javascript">export async function notify(recipientId, type, ticketId, message) {
+  const notification = await Notification.create({ recipient: recipientId, type, ticket: ticketId, message });
+  try {
+    getIO().to(`user:${recipientId}`).emit('notification:new', { id: notification._id, type, ticket: ticketId, message, read: false, createdAt: notification.createdAt });
+  } catch (err) {
+    logger.warn(`Skipped real-time notification push: ${err.message}`);
+  }
+  return notification;
+}</code></pre>
+        <p>Note the DB write happens <em>unconditionally</em>; the socket push is wrapped in try/catch because it's
+        a "nice to have" — if the recipient isn't connected, or Socket.io hasn't initialized (some unit-test
+        contexts), the notification still exists and will show up next time they load the bell.</p>
+      </div>
+    </div>
+
+    <div class="trace-panel" id="t7">
+      <div class="card">
+        <h3>7. The response — back through utils/response.js</h3>
+        <pre><code class="language-javascript">export function success(res, data = null, message = 'OK', statusCode = 200) {
+  return res.status(statusCode).json({ success: true, message, data });
+}</code></pre>
+        <p>Every single successful response in the entire API — auth, tickets, comments, chat, notifications —
+        has this exact shape: <code>{ success, message, data }</code>. A failed one
+        (<code class="dd-loc">fail()</code>, same file) has <code>{ success:false, message, details }</code>. That
+        consistency is why the frontend's <code>services/</code> layer never has to branch on which endpoint it
+        just called to know how to unwrap the JSON — it's always <code>response.data.data</code>.</p>
+        <p>And if anything anywhere in steps 2–6 had thrown instead — an illegal transition, a permission
+        failure, a DB error — none of this section runs. Instead <code>asyncHandler</code> catches the rejected
+        promise and forwards it to <code>errorHandler.js</code>, which logs it via Winston and calls
+        <code>fail()</code> with the right status code. Same envelope, same file, one code path for every failure
+        in the app. See <a class="xref" data-goto-section="sec-4" data-goto-el="kp-errorhandling">the full
+        walkthrough of that path</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 4: KEY PATTERNS ============ -->
+  <section id="sec-4" class="panel">
+    <h1>4. Key Pattern Explanations</h1>
+
+    <div class="card" id="kp-permit">
+      <h3>Permission matrix middleware — <code class="dd-loc">middlewares/permit.js</code></h3>
+      <p><strong>Problem it solves:</strong> nine different actions (create, view, assign, change status, delete,
+      comment, upload, chat, view-all) each have different rules per role, and some depend on ticket ownership or
+      assignment. Scatter that logic across nine controllers and you get nine slightly-different, hard-to-audit
+      implementations.</p>
+      <p><strong>What it would look like without it:</strong> every controller starts with a hand-rolled
+      <code>if (req.user.role === 'Requester' &amp;&amp; ticket.createdBy.toString() !== req.user.id) return res.status(403)...</code>
+      block, copy-pasted and subtly drifting between controllers as the app grows.</p>
+      <p><strong>What would go wrong without it:</strong> exactly the kind of bug this repo actually hit during
+      development — the Reopen carve-out ("any role that can view the ticket may reopen a Closed one") was
+      initially missed because the status-change permission check didn't know about the workflow's one
+      role-based exception. Centralizing the check in one function (<code>canChangeStatus</code>) meant fixing it
+      once, in one place, instead of hunting for every copy-pasted permission block.</p>
+    </div>
+
+    <div class="card" id="kp-statemachine">
+      <h3>Ticket state machine — <code class="dd-loc">utils/ticketStateMachine.js</code></h3>
+      <p><strong>Problem it solves:</strong> <code>status</code> is not free-form CRUD. There's a real workflow
+      (Open → Assigned → InProgress → Resolved → Closed, plus Closed → Reopened → Assigned) and some transitions
+      are further role-restricted.</p>
+      <p><strong>Without it:</strong> the status field is just a string anyone with write access can set to
+      anything — a Requester could set their own ticket straight to <code>Closed</code>, or an Agent could bounce
+      a ticket back to <code>Open</code> after resolving it, and nothing in the code would object.</p>
+      <p><strong>What would go wrong:</strong> the audit trail (ActivityLog) would show impossible histories, and
+      notifications tied to "assigned" or "resolved" events would fire for states that were never really entered
+      through the intended flow. Centralizing it in <code>assertTransition()</code> means the adjacency graph is
+      checked in exactly one function — and it's separately unit-tested for every legal AND illegal transition
+      per role (see <code>tests/unit/ticketStateMachine.test.js</code>).</p>
+    </div>
+
+    <div class="card" id="kp-response">
+      <h3>Reusable response/error format — <code class="dd-loc">utils/response.js</code> + <code class="dd-loc">asyncHandler.js</code></h3>
+      <p><strong>Problem it solves:</strong> without a shared envelope, every endpoint invents its own
+      success/error JSON shape, and the frontend needs bespoke unwrapping logic per call. Without
+      <code>asyncHandler</code>, every single async controller needs its own <code>try { ... } catch (err) {
+      next(err) }</code> boilerplate.</p>
+      <p><strong>Without it:</strong> 40+ controllers each hand-write a try/catch, and inevitably at least one
+      forgets to call <code>next(err)</code> in the catch block — which means that one request hangs forever
+      instead of erroring, because Express never gets told the request failed.</p>
+      <p><strong>What would go wrong:</strong> exactly that — a swallowed error, a hung request, and a debugging
+      session that starts from "the client just times out with no response at all," which is much worse than a
+      clean 500.</p>
+    </div>
+
+    <div class="card" id="kp-servicelayer">
+      <h3>Service layer pattern — why controllers don't call the DB directly</h3>
+      <p><strong>Problem it solves:</strong> the same business logic (assign a ticket, change its status, send a
+      chat message) needs to be callable from two different transports — REST controllers and Socket.io event
+      handlers. If that logic lived inside a controller function, Socket.io couldn't reuse it.</p>
+      <p><strong>Without it:</strong> <code>sockets/chatSocket.js</code> would have to duplicate the "persist to
+      ChatMessage, write an ActivityLog row, broadcast to the room, notify offline participants" logic that
+      already exists — or the whole app would have to funnel Socket.io events through a fake internal HTTP
+      request, which is its own kind of mess.</p>
+      <p><strong>What would go wrong:</strong> the two copies would drift. Someone fixes a bug in the REST path
+      and forgets the Socket.io path has the same bug, and now chat notifications behave differently from comment
+      notifications for no good reason.</p>
+    </div>
+
+    <div class="card" id="kp-context">
+      <h3>React Context — <code class="dd-loc">AuthContext</code>, <code class="dd-loc">TicketContext</code></h3>
+      <p><strong>Problem it solves:</strong> the current user and role are needed in <code>AppLayout</code>,
+      <code>NotificationBell</code>, <code>TicketDetail</code>, every permission check in
+      <code>utils/permissions.js</code> callers, and more — components that aren't parent/child of each other.
+      The ticket list's filters/pagination/results are needed by <code>FilterBar</code>, <code>Pagination</code>,
+      and <code>TicketList</code> simultaneously.</p>
+      <p><strong>What it would look like without Context (prop drilling):</strong></p>
+      <pre><code class="language-javascript">// App.jsx would need to fetch the user and thread it down manually:
+&lt;AppLayout user={user}&gt;
+  &lt;TicketList user={user} filters={filters} setFilters={setFilters} page={page} setPage={setPage}&gt;
+    &lt;FilterBar filters={filters} setFilters={setFilters} /&gt;
+    &lt;Pagination page={page} setPage={setPage} pagination={pagination} /&gt;
+  &lt;/TicketList&gt;
+&lt;/AppLayout&gt;
+// Every intermediate component that doesn't even use `user` still has to
+// accept and re-forward it, just so a component three levels down can read it.</code></pre>
+      <p>With <code>TicketContext</code>, <code>FilterBar</code> and <code>Pagination</code> call
+      <code>useTicketContext()</code> directly — no intermediate component needs to know those props exist at
+      all.</p>
+    </div>
+
+    <div class="card" id="kp-storage">
+      <h3>Storage adapter pattern — <code class="dd-loc">services/storage/</code></h3>
+      <p><strong>Problem it solves:</strong> attachments are stored on local disk today, but a real deployment
+      would likely move to S3/Cloudinary later. If <code>attachmentService.js</code> called
+      <code>fs.writeFile</code> directly, that migration means rewriting the service, not swapping a file.</p>
+      <p><strong>Without it:</strong> every place that touches file storage (upload, download, delete) needs to be
+      found and rewritten when the storage backend changes — a search-and-replace refactor across the business
+      logic, with real risk of missing a spot.</p>
+      <p><strong>What would go wrong:</strong> a half-migrated app where some code paths write to disk and others
+      to S3, because the "storage" concept was never actually one seam. With the adapter
+      (<code class="dd-loc">storage/localStorage.js</code> implementing <code>upload/getUrl/delete</code>, re-exported
+      through <code class="dd-loc">storage/index.js</code>), a future <code>cloudStorage.js</code> only needs to
+      implement the same three functions and <code>storage/index.js</code> is the only line that changes.</p>
+    </div>
+
+    <div class="card" id="kp-chat">
+      <h3>Chat: persisted (ChatMessage) AND real-time (Socket.io)</h3>
+      <p><strong>Problem it solves:</strong> Socket.io only delivers events to clients connected <em>right now</em>.
+      A client that loads the ticket detail page five minutes after a conversation happened has no way to "catch
+      up" on socket events it missed — sockets have no memory.</p>
+      <p><strong>If it were real-time only:</strong> refreshing the page, or opening the ticket later, would show
+      an empty chat — the conversation would effectively not exist outside the lifetime of connected sockets.</p>
+      <p><strong>If it were persisted only (REST, no sockets):</strong> two agents chatting on the same ticket
+      would need to poll <code>GET /tickets/:id/chat</code> repeatedly to see new messages — laggy, wasteful, and
+      exactly the kind of thing Socket.io exists to avoid.</p>
+      <p>So both exist deliberately: <code>ChatMessage</code> is the source of truth (read via REST on mount,
+      surviving refresh); Socket.io is purely the delivery mechanism for messages sent while you're already
+      looking (<code class="dd-loc">services/chatService.js</code>, <code>sendMessage()</code>).</p>
+    </div>
+
+    <div class="card" id="kp-errorhandling">
+      <h3>Centralized error handling + Winston — the full path from throw to client</h3>
+      <p><strong>The path:</strong> a service throws <code>ApiError.forbidden('...')</code> (or any code throws
+      any error) → the controller is wrapped in <code>asyncHandler</code>, whose
+      <code>.catch(next)</code> forwards it → Express skips every remaining route handler and jumps straight to
+      <code class="dd-loc">middlewares/errorHandler.js</code> (registered last, after every route) → it logs the
+      error via Winston with route + user id + stack, then calls <code>fail()</code> with the right status code →
+      the client gets a consistent JSON error body.</p>
+      <pre><code class="language-javascript">export default function errorHandler(err, req, res, next) {
+  const statusCode = err.isApiError ? err.statusCode : 500;
+  const message = err.isApiError ? err.message : 'Internal server error';
+  logger.error(message, { statusCode, route: `${req.method} ${req.originalUrl}`, userId: req.user?.id, stack: err.stack });
+  const responseDetails = config.nodeEnv === 'production' ? err.details : (err.details || { stack: err.stack });
+  return fail(res, statusCode, message, responseDetails);
+}</code></pre>
+      <p>Recognized <code>ApiError</code>s keep their intended message/status (a 403 stays a clean 403); anything
+      unrecognized (a real bug — a null-pointer, a typo) collapses to a generic 500 with no stack leak in
+      production, while Winston still has the full stack in <code>logs/error.log</code> for debugging. This is
+      also why <code>ActivityLog</code> (business audit trail, user-facing) and Winston (technical/operational
+      log, engineer-facing) are two separate systems — conflating them would mean either leaking stack traces
+      into the product UI, or losing engineering-grade debugging detail to keep the audit trail clean.</p>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 5: WHY NOT THE OBVIOUS WAY ============ -->
+  <section id="sec-5" class="panel">
+    <h1>5. "Why Not the Obvious Way" — Function-Level Deep Dives</h1>
+    <p class="lead">Click any entry to expand it. Goal: after reading this section, there is no code left in the
+    repo you couldn't defend if a student pointed at it and asked "why is it written like that?"</p>
+
+    <div class="dd-controls">
+      <button id="ddExpandAll" type="button">Expand all (for reading top-to-bottom)</button>
+      <button id="ddCollapseAll" type="button">Collapse all (for live teaching)</button>
+    </div>
+    <div id="whynot-toc" class="toc-mini"></div>
+
+    <details class="deepdive">
+      <summary><code>http.createServer(app)</code> instead of <code>app.listen()</code> <span class="teaser">— server.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/server.js, lines 1-12</p>
+        <div class="dd-label">Obvious way</div>
+        <p><code>app.listen(PORT, () => {...})</code> — this is what every Express tutorial does, and it works
+        fine for a pure REST API.</p>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">const httpServer = http.createServer(app);
+initSocket(httpServer);
+httpServer.listen(config.port, () => { ... });</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>app.listen()</code> is just a convenience wrapper that does exactly this internally and returns
+        the server — but it does it for you, without giving you a reference to the raw HTTP server object.
+        Socket.io needs to attach itself to that same raw server (<code>new Server(httpServer)</code> in
+        <code class="dd-loc">sockets/index.js</code>) <em>before</em> it starts accepting connections. So the
+        server has to be created explicitly, handed to <code>initSocket()</code>, and only <em>then</em> told to
+        listen.</p>
+        <div class="dd-spoken">"app.listen() is Express doing this for you automatically. The moment you need
+        something else — like Socket.io — to plug into the same server, you have to build that server yourself
+        first, so both things can attach to it before it starts accepting connections."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>Promise.allSettled</code> instead of sequential <code>await</code> <span class="teaser">— TicketDetail.jsx</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">frontend/src/pages/TicketDetail.jsx, line ~40</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">const ticket = await ticketService.getTicket(id);
+const comments = await ticketService.listComments(id);
+const activity = await ticketService.getActivityLog(id);</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">const [ticketResult, commentsResult, activityResult] = await Promise.allSettled([
+  ticketService.getTicket(id),
+  ticketService.listComments(id),
+  ticketService.getActivityLog(id),
+]);
+if (ticketResult.status === 'fulfilled') setTicket(ticketResult.value);
+else setError(ticketResult.reason?.response?.data?.message || 'Failed to load ticket');
+setComments(commentsResult.status === 'fulfilled' ? commentsResult.value : []);
+setActivity(activityResult.status === 'fulfilled' ? activityResult.value : []);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>Two problems with sequential awaits: (1) they're slower — three round trips back-to-back instead of
+        in parallel; (2) with plain <code>Promise.all</code> (parallel but not "settled"), if <em>any one</em> of
+        the three requests fails, the whole thing rejects and you lose the other two results even though they
+        succeeded. <code>Promise.allSettled</code> runs all three in parallel AND always resolves, handing back a
+        per-promise status/value — so a broken activity-log endpoint never prevents the ticket and comments from
+        rendering.</p>
+        <div class="dd-spoken">"Promise.all fails all-or-nothing — one broken request loses you everything else
+        that succeeded. allSettled fires all three at once but hands you back individual pass/fail results, so a
+        flaky activity-log endpoint can't take down the whole page."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>Promise.all</code> for count + items <span class="teaser">— ticketService.listTickets</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/ticketService.js, lines ~60-69</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">const items = await Ticket.find(query)...;
+const total = await Ticket.countDocuments(query);</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">const [items, total] = await Promise.all([
+  Ticket.find(query).sort(sort).skip(skip).limit(Number(limit))
+    .populate('category', 'name defaultPriority')
+    .populate('createdBy', 'name email role')
+    .populate('assignedTo', 'name email role'),
+  Ticket.countDocuments(query),
+]);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>These two queries don't depend on each other's results — pagination needs both the page of items
+        <em>and</em> the total count to compute <code>pages</code>, but neither query needs data from the other.
+        Awaiting them sequentially would double the round-trip latency for every single ticket-list request (one
+        of the most frequently hit endpoints in the app) for zero benefit.</p>
+        <div class="dd-spoken">"These two queries don't need each other's answers to run — sequential awaits here
+        would just be paying double the network latency on the single most-hit endpoint in the app, for nothing."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Middleware order in ticketRoutes.js <span class="teaser">— validate before loadTicket before permit</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/routes/ticketRoutes.js — the status route's middleware list</p>
+        <div class="dd-label">What a student might try</div>
+        <p>Reorder it to <code>loadTicket, permit('changeStatus'), changeStatusValidator, validate</code> — "the
+        order shouldn't matter, they're all just middleware."</p>
+        <div class="dd-label">Actual order (and why it's load-bearing)</div>
+        <pre><code class="language-javascript">changeStatusValidator, validate, loadTicket, permit('changeStatus'), ticketController.changeStatus</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>validate</code> must run before <code>loadTicket</code> — otherwise a request with a malformed
+        <code>:id</code> would hit <code>Ticket.findById('not-an-id')</code> before validation ever gets a chance
+        to reject it with a clean 400 (Mongoose would throw a raw CastError instead — see the next entry).
+        <code>loadTicket</code> must run before <code>permit('changeStatus')</code> because <code>permit</code>
+        reads <code>req.ticket</code> — the permission check literally cannot execute without it having been
+        loaded first. Swap the last two and every call to <code>permit('changeStatus')</code> would throw trying
+        to read <code>undefined.status</code>.</p>
+        <div class="dd-spoken">"Each middleware here depends on data the one before it produced — validate has to
+        run before we trust :id enough to query with it, and loadTicket has to run before permit can read the
+        ticket it's checking permissions against. This isn't a style choice, it's a dependency chain."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Aggregation pipeline instead of <code>find()</code> + JS counting <span class="teaser">— dashboardService.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/dashboardService.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">const tickets = await Ticket.find(matchStage);
+const byStatus = {};
+for (const t of tickets) byStatus[t.status] = (byStatus[t.status] || 0) + 1;</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">const [statusBreakdown] = await Promise.all([
+  Ticket.aggregate([{ $match: matchStage }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+  // ...
+]);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>The <code>find()</code> version pulls <em>every matching ticket document, in full</em>, across the
+        network into Node, just to throw away everything except the status field and count occurrences. On a
+        table with thousands of tickets, that's megabytes of wire transfer and JSON parsing for a dashboard tile
+        that only needs six numbers. <code>$group</code> does the counting inside MongoDB and returns only the
+        aggregated result — six rows, not six thousand documents.</p>
+        <div class="dd-spoken">"find() would drag every ticket's full document across the wire just to count six
+        buckets of them in JavaScript. $group does that counting inside the database and hands you back six
+        numbers instead of six thousand documents."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Storage adapter indirection <span class="teaser">— services/storage/index.js barrel re-export</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/storage/index.js + attachmentService.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">import { upload, absolutePath } from './localStorage.js'; // directly, in attachmentService.js</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">// storage/index.js
+export * from './localStorage.js';
+// attachmentService.js
+import * as storage from './storage/index.js';
+await storage.upload(file);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>Already covered in depth in <a class="xref" data-goto-section="sec-4" data-goto-el="kp-storage">section 4's storage adapter pattern</a> — the one-line detail worth calling out
+        here specifically: <code>attachmentService.js</code> never names <code>localStorage.js</code> anywhere.
+        It only ever imports from <code>./storage/index.js</code>. That indirection is the entire migration path
+        to S3/Cloudinary — change one <code>export *</code> line, zero changes anywhere else.</p>
+        <div class="dd-spoken">"attachmentService never once mentions localStorage by name — it only knows about
+        storage/index.js. That one extra layer of indirection is the whole reason swapping to S3 later is a
+        one-line change instead of a search-and-replace across the business logic."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>useDebounce</code> custom hook <span class="teaser">— frontend/src/hooks/useDebounce.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">frontend/src/hooks/useDebounce.js + components/FilterBar.jsx</p>
+        <div class="dd-label">Obvious way</div>
+        <p>Call <code>setFilters({ search: e.target.value })</code> directly in the input's <code>onChange</code>
+        — a student would expect the search box to "just work."</p>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">export default function useDebounce(value, delayMs = 400) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}</code></pre>
+        <div class="dd-label">Why</div>
+        <p>The "obvious" version fires a full <code>GET /api/tickets?search=...</code> request on <em>every
+        keystroke</em> — typing "vpn issue" fires 9 separate API calls, most of them for search terms the user
+        never actually finished typing. <code>useDebounce</code> only lets the value "settle" into
+        <code>TicketContext</code> (triggering one real fetch) 400ms after the user stops typing — the cleanup
+        function cancels the pending timeout on every new keystroke, so only the last one ever survives to fire.</p>
+        <div class="dd-spoken">"Without this, typing a nine-character search term fires nine separate API calls
+        to the database. The hook just waits for you to stop typing for 400 milliseconds before it lets the real
+        request through — every keystroke resets that clock."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>next(err)</code> vs. <code>throw</code> <span class="teaser">— synchronous middleware vs. asyncHandler-wrapped code</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">middlewares/permit.js, requireRequestId.js, requireRole.js, notFound.js (next(err)) vs. auth.js, loadTicket.js, every service function (throw)</p>
+        <div class="dd-label">The pattern a student notices</div>
+        <p>Some files <code>throw ApiError...</code>; others <code>return next(ApiError...)</code>. It looks
+        inconsistent until you see the rule.</p>
+        <div class="dd-label">The actual rule</div>
+        <pre><code class="language-javascript">// permit.js — a PLAIN, synchronous function — must use next(err) + return:
+case 'deleteTicket':
+  if (!permissions.canDeleteTicket(user)) {
+    return next(ApiError.forbidden('Only Admins may delete tickets'));
+  }
+  break;
+
+// loadTicket.js — wrapped in asyncHandler — can just throw:
+const loadTicket = asyncHandler(async (req, res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid ticket id');
+  ...
+});</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>asyncHandler</code> exists specifically to catch a rejected promise (from a thrown error inside
+        an <code>async</code> function) and forward it to <code>next()</code> for you — so anything wrapped in it
+        can just <code>throw</code>. <code>permit.js</code> is a plain synchronous function returned by a factory,
+        never wrapped in <code>asyncHandler</code> (it doesn't need to be — it does no async work), so it has to
+        call <code>next(err)</code> itself. Critically, it must also <code>return</code> immediately after — the
+        function has an unconditional <code>next()</code> call at the very bottom of the switch statement, and
+        without the early <code>return</code>, a forbidden request would call <code>next(err)</code> AND THEN
+        fall through to the final <code>next()</code>, invoking the next middleware twice.</p>
+        <div class="dd-spoken">"throw only gets automatically caught inside something wrapped in asyncHandler.
+        permit.js is a plain synchronous function, so it has to call next(error) itself — and it has to return
+        right after, or execution falls through to the unconditional next() at the bottom and calls next() twice,
+        which is its own class of Express bug."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Socket.io room targeting <span class="teaser">— io.to(room).emit() + io.in(room).fetchSockets(), not io.emit()</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/chatService.js, sendMessage()</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">io.emit('chat:message', payload); // broadcast to EVERY connected socket</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">const room = `ticket:${ticket._id}`;
+io.to(room).emit('chat:message', payload);
+
+const roomSockets = await io.in(room).fetchSockets();
+const connectedUserIds = new Set(roomSockets.map((s) => s.data.userId));
+const offlineParticipants = [...participants].filter((id) => !connectedUserIds.has(id));
+await Promise.all(offlineParticipants.map((id) => notificationService.notify(id, 'new_chat_message', ...)));</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>io.emit()</code> would send every ticket's chat messages to every connected user regardless of
+        which ticket they're viewing — a privacy bug (a Requester would receive chat payloads for tickets they
+        don't own) and a scalability one. <code>io.to(room)</code> scopes the broadcast to sockets that called
+        <code>ticket:join</code> for that specific ticket. The second call,
+        <code>io.in(room).fetchSockets()</code>, answers a different question — "who's currently looking at this
+        ticket right now?" — so the app only creates a bell <code>Notification</code> for participants who are
+        <em>not</em> currently in the room (someone actively chatting doesn't need a redundant notification for
+        the message they can already see).</p>
+        <div class="dd-spoken">"io.emit() is a bullhorn to every connected client — that would leak every
+        ticket's chat to every logged-in user. io.to(room) scopes it to just the people who joined that ticket's
+        room, and fetchSockets() lets us separately check who's actually online right now, so we only push a bell
+        notification to people who'd otherwise miss the message entirely."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>SHA-256 + <code>timingSafeEqual</code> instead of bcrypt for refresh tokens <span class="teaser">— authService.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/authService.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">const refreshTokenHash = await bcrypt.hash(refreshToken, 10); // same as passwords</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+// ...on verify:
+const presentedHash = Buffer.from(hashToken(rawRefreshToken));
+const storedHash = Buffer.from(user.refreshTokenHash);
+const matches = presentedHash.length === storedHash.length && crypto.timingSafeEqual(presentedHash, storedHash);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>This one was a real bug caught during development, not a hypothetical: <strong>bcrypt silently
+        truncates its input to 72 bytes.</strong> Refresh tokens are JWTs — much longer than 72 characters — and
+        two different tokens issued moments apart share an identical header and a long common payload prefix
+        (same <code>sub</code>, same <code>type: 'refresh'</code>) with only the random <code>jti</code>
+        differing near the end. If that shared prefix is ≥72 bytes, bcrypt hashes both tokens to the
+        <em>exact same value</em>, and rotation silently breaks — a "rotated out" old token still passes
+        verification. bcrypt's slow, salted hashing exists to resist brute-forcing low-entropy human passwords; a
+        refresh token is already a long random secret, so a fast, fixed-length SHA-256 digest is both correct and
+        sufficient, and <code>timingSafeEqual</code> (instead of <code>===</code>) prevents an attacker from using
+        response-time differences to guess the stored hash byte-by-byte.</p>
+        <div class="dd-spoken">"bcrypt only looks at the first 72 bytes of whatever you hand it. Two different
+        refresh tokens that share a 72-byte prefix — which JWTs issued moments apart do — would hash identically
+        under bcrypt, and rotation would silently stop working. SHA-256 doesn't truncate, and timingSafeEqual
+        stops the comparison itself from leaking information through response timing."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Two-step attachment URL assignment <span class="teaser">— attachmentService.addAttachment()</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/attachmentService.js</p>
+        <div class="dd-label">Obvious way</div>
+        <p>Build the full attachment object — including its download <code>url</code> — in one step, then push
+        it.</p>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">ticket.attachments.push({ filename, url: '', mimeType: file.mimetype, size: file.size, uploadedBy: user.id, uploadedAt: new Date() });
+const saved = ticket.attachments[ticket.attachments.length - 1];
+saved.url = `/api/tickets/${ticket._id}/attachments/${saved._id}`;
+await ticket.save();</code></pre>
+        <div class="dd-label">Why</div>
+        <p>The download URL is supposed to point at <code>/api/tickets/:id/attachments/:fileId</code> — but
+        <code>:fileId</code> is the attachment subdocument's own auto-generated <code>_id</code>, which Mongoose
+        doesn't assign until the subdocument is actually pushed into the array. You can't reference an id that
+        doesn't exist yet, so the push happens first (assigning the id as a side effect), then the url is filled
+        in using that now-known id, and only then is the document saved.</p>
+        <div class="dd-spoken">"The URL needs the attachment's own database id in it, but Mongoose doesn't hand
+        out that id until the subdocument is actually pushed into the array. So we push first with a placeholder,
+        read back the id Mongoose just assigned, and only then fill in the real URL before saving."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>canChangeStatus(user, ticket, targetStatus)</code> — extra parameter for one carve-out <span class="teaser">— ticketPermissions.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/utils/ticketPermissions.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">export function canChangeStatus(user, ticket) {
+  if (user.role === 'Admin') return true;
+  if (user.role === 'Agent') return isAssignedAgent(user, ticket);
+  return false; // Requesters can never change status
+}</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">export function canChangeStatus(user, ticket, targetStatus) {
+  if (user.role === 'Admin') return true;
+  if (user.role === 'Agent') return isAssignedAgent(user, ticket);
+  if (targetStatus === 'Reopened' && ticket.status === 'Closed') {
+    return canViewTicket(user, ticket);
+  }
+  return false;
+}</code></pre>
+        <div class="dd-label">Why</div>
+        <p>The workflow spec has one explicit exception: "Closed → Reopened: any role that can view the ticket
+        can trigger" — meaning a Requester CAN reopen their own closed ticket, even though Requesters otherwise
+        never change status. The simpler version above was actually written first during this build and caught a
+        real bug: it made reopening a closed ticket completely impossible for the ticket's own owner, contradicting
+        the spec. The fix threads the target status through so this one case can be special-cased without
+        touching the general rule.</p>
+        <div class="dd-spoken">"Every status change follows one rule — admin, or the assigned agent — except
+        reopening a closed ticket, which the spec explicitly carves out for anyone who can see it. Rather than
+        bury that exception somewhere else, it lives right next to the rule it's an exception to, with the target
+        status passed in specifically to detect this one case."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Conditional status transition on assign <span class="teaser">— ticketService.assignTicket()</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/ticketService.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">ticket.assignedTo = agent._id;
+ticket.status = 'Assigned'; // always force it
+await ticket.save();</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">ticket.assignedTo = agent._id;
+if (ticket.status === 'Open' || ticket.status === 'Reopened') {
+  stateMachine.assertTransition(ticket.status, 'Assigned', user.role);
+  ticket.status = 'Assigned';
+}
+await ticket.save();</code></pre>
+        <div class="dd-label">Why</div>
+        <p>Assignment isn't only used on brand-new tickets — an Admin can reassign an <code>InProgress</code>
+        ticket to a different agent without wanting to bounce its status backward to <code>Assigned</code>. If
+        the status were unconditionally forced, reassigning an in-progress ticket would illegally regress it
+        through the workflow, and the state machine (correctly) has no <code>InProgress → Assigned</code>
+        transition to allow it. The conditional only forces the status change when the ticket is in a state where
+        "Assigned" is actually the next legal step.</p>
+        <div class="dd-spoken">"Assign isn't just for brand-new tickets — an admin can hand an in-progress ticket
+        to a different agent without wanting to rewind its status. Forcing status to Assigned unconditionally
+        would try to move an InProgress ticket backward, which the state machine correctly has no path for."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Compound index <code>{status:1, assignedTo:1}</code> <span class="teaser">— models/Ticket.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/models/Ticket.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">ticketSchema.index({ status: 1 });
+ticketSchema.index({ assignedTo: 1 });</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">ticketSchema.index({ status: 1, assignedTo: 1 });
+ticketSchema.index({ createdBy: 1 });</code></pre>
+        <div class="dd-label">Why</div>
+        <p>The most common real query pattern in this app is "Agent's assigned, non-closed tickets" — filtering
+        on <em>both</em> fields together. Two separate single-field indexes let MongoDB use one of them and then
+        scan/filter the rest of the results in memory for the second condition; a compound index on both fields
+        lets MongoDB satisfy the whole filter directly from the index, without touching unrelated documents.
+        <code>createdBy</code> gets its own single-field index because the "my tickets" query (Requesters) only
+        ever filters on that one field alone.</p>
+        <div class="dd-spoken">"The real query this app runs constantly is status AND assignedTo together — an
+        agent's open tickets. Two separate indexes only let Mongo use one efficiently and still filter the rest by
+        hand. One compound index covering both fields answers that exact query straight from the index."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>ObjectId.isValid()</code> guard before <code>findById</code> <span class="teaser">— middlewares/loadTicket.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/middlewares/loadTicket.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">const ticket = await Ticket.findById(id); // let Mongoose handle a bad id however it does</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">if (!mongoose.Types.ObjectId.isValid(id)) throw ApiError.badRequest('Invalid ticket id');
+const ticket = await Ticket.findById(id);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>If <code>id</code> isn't a well-formed ObjectId (e.g. a student pastes <code>/tickets/123</code>
+        instead of a real Mongo id), <code>findById</code> throws a raw Mongoose <code>CastError</code> — an
+        unrecognized error type that <code>errorHandler.js</code> would collapse into a generic, unhelpful 500.
+        The explicit check turns that into a clean, expected 400 <em>before</em> a query is even attempted,
+        matching the app's rule that "illegal input never reaches the database and never looks like a server
+        bug."</p>
+        <div class="dd-spoken">"A malformed id would make Mongoose throw its own CastError, which our error
+        handler can't tell apart from a real 500-worthy bug. Checking the shape ourselves first turns a bad
+        request into a clean, expected 400 instead of a scary-looking crash."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>express-async-errors</code> AND <code>asyncHandler</code> together <span class="teaser">— app.js + every controller</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/app.js (line 1) + every controller file</p>
+        <div class="dd-label">What a student notices</div>
+        <p>"Doesn't <code>express-async-errors</code> already auto-catch async errors? Why does every controller
+        also get wrapped in <code>asyncHandler</code>?"</p>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">// app.js, first import in the file
+import 'express-async-errors';
+// ...every controller, still explicitly wrapped:
+export const changeStatus = asyncHandler(async (req, res) => { ... });</code></pre>
+        <div class="dd-label">Why</div>
+        <p>Both really do overlap here — this is deliberate belt-and-suspenders, not an oversight.
+        <code>express-async-errors</code> monkey-patches Express's router internals so async rejections are
+        caught automatically, but that patching is invisible "magic" a student reading the controller code alone
+        would never discover. <code>asyncHandler</code> is explicit, visible in every controller signature, and
+        is the pattern actually being taught — a team that later removes the <code>express-async-errors</code>
+        import (or migrates away from it) loses nothing, because every controller was never actually relying on
+        it.</p>
+        <div class="dd-spoken">"express-async-errors is invisible magic patched into Express's internals — you'd
+        never know it was there just from reading a controller. asyncHandler does the same job but explicitly, in
+        plain sight, which is the version worth teaching and the version this app doesn't actually depend on the
+        magic for."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Axios interceptor's <code>refreshInFlight</code> de-duplication <span class="teaser">— frontend/src/services/api.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">frontend/src/services/api.js</p>
+        <div class="dd-label">Obvious way</div>
+        <p>On any 401, just call the refresh endpoint again inside the failed request's own catch block.</p>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">let refreshInFlight = null;
+// inside the response interceptor's catch branch:
+refreshInFlight = refreshInFlight || performRefresh();
+const newAccessToken = await refreshInFlight;
+refreshInFlight = null;</code></pre>
+        <div class="dd-label">Why</div>
+        <p>An access token is short-lived (15 minutes by design), so it's common for several requests to be
+        in-flight at the moment it expires — e.g. <code>TicketDetail</code> firing off ticket + comments +
+        activity-log requests in parallel via <code>Promise.allSettled</code>. If each one independently called
+        <code>/auth/refresh</code> on its own 401, three refresh calls would race — and because refresh tokens
+        rotate on every use (see <a class="xref" data-goto-section="sec-5" data-goto-el="dd-10">the SHA-256 entry above</a>), the second and third calls would each invalidate the
+        token the previous one just issued, and two of the three original requests would fail permanently.
+        Sharing one in-flight promise means only the first 401 actually triggers a refresh call; every other
+        concurrent 401 just awaits that same promise and reuses its result.</p>
+        <div class="dd-spoken">"Because refresh tokens rotate on every use, three simultaneous 401s each calling
+        refresh independently would race and invalidate each other. Caching the in-flight refresh promise means
+        only the first request actually calls the endpoint — everyone else just waits for that same result."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>onSessionExpired</code> callback registry <span class="teaser">— api.js never imports react-router</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">frontend/src/services/api.js + context/AuthContext.jsx</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">import { useNavigate } from 'react-router-dom'; // inside api.js, to redirect on failed refresh
+// ...but api.js is a plain module, not a component — there's no hook to call here</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">// api.js
+let sessionExpiredHandler = null;
+export function onSessionExpired(handler) { sessionExpiredHandler = handler; }
+// ...on unrecoverable refresh failure:
+sessionExpiredHandler?.();
+
+// AuthContext.jsx registers it once:
+onSessionExpired(() => { clearSession(); disconnectSocket(); setUser(null); });</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>api.js</code> is a plain module-level Axios instance — it isn't a React component and has no
+        access to hooks like <code>useNavigate</code>. Rather than trying to force React concerns into a
+        non-React file, it exposes a plug: any part of the app that <em>does</em> have React context (here,
+        <code>AuthContext</code>) can register a callback for "the session just became unrecoverable," and
+        <code>api.js</code> stays completely decoupled from React Router.</p>
+        <div class="dd-spoken">"api.js is a plain module, not a component — it has no hooks to call for a
+        redirect. Instead of forcing a React import into a non-React file, it exposes one callback slot that
+        AuthContext fills in, so the two stay decoupled."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>ProtectedRoute</code> renders <code>null</code> while initializing <span class="teaser">— components/ProtectedRoute.jsx</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">frontend/src/components/ProtectedRoute.jsx</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">if (!isAuthenticated) return &lt;Navigate to="/login" /&gt;; // check immediately</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">if (initializing) return null;
+if (!isAuthenticated) return &lt;Navigate to="/login" replace /&gt;;</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>AuthContext</code> reads <code>user</code> from <code>localStorage</code> synchronously on
+        mount, but still runs a brief <code>initializing</code> phase (registering the session-expiry callback,
+        connecting the socket if a session exists). Without the <code>initializing</code> check, a page refresh on
+        an already-logged-in user would render <code>&lt;Navigate to="/login"/&gt;</code> for one tick before the
+        real auth state settles — a visible flash of the login page for a user who was never actually logged out.</p>
+        <div class="dd-spoken">"For one render, right after a refresh, the app genuinely doesn't know yet whether
+        you're logged in. Rendering nothing for that one tick avoids a flash of the login screen for someone who
+        was never actually logged out."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Client-side permission mirror <span class="teaser">— frontend/src/utils/permissions.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">frontend/src/utils/permissions.js</p>
+        <div class="dd-label">What a student might assume</div>
+        <p>If this file exists and mirrors the backend's rules, maybe it's (partly) doing the actual
+        authorization?</p>
+        <div class="dd-label">Actual code — the comment at the top of the file, verbatim</div>
+        <pre><code class="language-javascript">/**
+ * Client-side mirror of backend/src/utils/ticketPermissions.js, used only
+ * to decide what to show/hide in the UI... This is a UX nicety, never the
+ * actual protection - every one of these actions is re-checked server-side
+ * regardless of what the frontend renders.
+ */</code></pre>
+        <div class="dd-label">Why</div>
+        <p>This duplication is intentional, not an accident of two teams working separately. The frontend needs
+        <em>some</em> logic to decide "should I even render a comment box for this user," and that decision has
+        to happen before any request is sent — but that rendering decision must never be treated as the security
+        boundary. Every single one of these same checks re-runs, unconditionally, in <code>middlewares/permit.js</code>
+        on the actual request. Deleting this file would only make the UI show buttons that then 403 when clicked
+        — it would not open any security hole, because the real gate never lived here.</p>
+        <div class="dd-spoken">"This file could vanish entirely and no security would change — every button it
+        hides would just 403 if you clicked it anyway, because the real permission check lives server-side in
+        permit.js and runs regardless of what this file decided to render."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>sockets/io.js</code> registry <span class="teaser">— getIO() instead of passing io directly into services</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/sockets/io.js</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">// server.js
+import { notify } from './services/notificationService.js';
+notificationService.setIO(io); // pass it in directly, once, at startup</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">// sockets/io.js
+let ioInstance = null;
+export function init(io) { ioInstance = io; }
+export function getIO() {
+  if (!ioInstance) throw new Error('Socket.io has not been initialized yet');
+  return ioInstance;
+}
+// notificationService.js
+import { getIO } from '../sockets/io.js';
+getIO().to(`user:${recipientId}`).emit(...)</code></pre>
+        <div class="dd-label">Why</div>
+        <p><code>server.js</code> imports <code>app.js</code>, which imports <code>routes/</code>, which imports
+        <code>controllers/</code>, which imports <code>services/</code>. If a service tried to import
+        <code>server.js</code> directly to reach the socket instance, that's a circular dependency — Node would
+        hand back a half-initialized module. The registry module (<code>sockets/io.js</code>) has no dependency on
+        <code>server.js</code> or <code>app.js</code> at all; <code>server.js</code> calls <code>init(io)</code>
+        once at startup, and any service can later call <code>getIO()</code> without ever importing the file that
+        started the whole chain.</p>
+        <div class="dd-spoken">"server.js sits at the top of the whole import chain — if a service tried to import
+        it directly to reach the socket instance, that's a circular dependency. This tiny registry module has no
+        relationship to server.js at all, so services can reach the socket instance without ever closing that
+        loop."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary><code>ticket.attachments.id(fileId)</code> <span class="teaser">— Mongoose subdocument helper instead of Array.find()</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/services/attachmentService.js, getAttachmentStream()</p>
+        <div class="dd-label">Obvious way</div>
+        <pre><code class="language-javascript">const attachment = ticket.attachments.find((a) => a._id.toString() === fileId);</code></pre>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">const attachment = ticket.attachments.id(fileId);</code></pre>
+        <div class="dd-label">Why</div>
+        <p>Mongoose <code>DocumentArray</code>s (the type <code>ticket.attachments</code> actually is, not a plain
+        JS array) come with a built-in <code>.id()</code> lookup that handles the ObjectId-vs-string comparison
+        correctly and concisely. The manual <code>.find()</code> version works too, but it's re-deriving
+        something Mongoose already gives you for free, and it's easy to get the string-comparison detail subtly
+        wrong (comparing an ObjectId to a string without <code>.toString()</code> on both sides silently returns
+        no match instead of erroring).</p>
+        <div class="dd-spoken">"ticket.attachments isn't a plain array, it's a Mongoose DocumentArray — and it
+        already ships a .id() lookup built for exactly this. Reaching for .find() instead means re-implementing
+        something that's already there, and it's easy to get the ObjectId-vs-string comparison subtly wrong."</div>
+      </div>
+    </details>
+
+    <details class="deepdive">
+      <summary>Rate limiter becomes a no-op under <code>NODE_ENV=test</code> <span class="teaser">— middlewares/rateLimiter.js</span></summary>
+      <div class="dd-body">
+        <p class="dd-loc">backend/src/middlewares/rateLimiter.js</p>
+        <div class="dd-label">Obvious way</div>
+        <p>Apply the real rate limiter unconditionally everywhere, including in tests.</p>
+        <div class="dd-label">Actual code</div>
+        <pre><code class="language-javascript">export const authRateLimiter =
+  config.nodeEnv === 'test'
+    ? (req, res, next) => next()
+    : rateLimit({ windowMs: ..., max: config.authRateLimit.maxAttempts, ... });</code></pre>
+        <div class="dd-label">Why</div>
+        <p>The account-lockout integration test deliberately sends 6 login requests back-to-back against the same
+        in-process app instance to prove lockout works — but the IP-based rate limiter's default threshold is
+        also 5 attempts. Left active, the test's 6th request would get intercepted by the <em>rate limiter</em>
+        (429) instead of reaching the <em>lockout</em> logic being tested (423), and the test would assert the
+        wrong thing depending on which limiter fired first. Disabling it specifically under
+        <code>NODE_ENV=test</code> keeps the two security features testable independently — rate limiting is
+        instead verified manually (see the Demo Runbook) or via Postman.</p>
+        <div class="dd-spoken">"The lockout test needs to send six login attempts in a row to prove the account
+        locks — but the IP rate limiter would also trip at five attempts and intercept the test before it ever
+        reaches the lockout logic being tested. Turning the rate limiter into a no-op in test mode lets each
+        security feature be tested on its own."</div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ============ SECTION 6: FILE-BY-FILE CHEAT SHEET ============ -->
+  <section id="sec-6" class="panel">
+    <h1>6. File-by-File Cheat Sheet</h1>
+    <p class="lead">Hover a file path for its live-explanation cue. Filter by folder to jump around fast mid-class.</p>
+
+    <div class="filter-row" id="cheatFilters">
+      <button class="filter-chip active" data-filter="all">All</button>
+      <button class="filter-chip" data-filter="routes">routes/</button>
+      <button class="filter-chip" data-filter="controllers">controllers/</button>
+      <button class="filter-chip" data-filter="services">services/</button>
+      <button class="filter-chip" data-filter="middlewares">middlewares/</button>
+      <button class="filter-chip" data-filter="models">models/</button>
+      <button class="filter-chip" data-filter="utils">utils/</button>
+      <button class="filter-chip" data-filter="sockets">sockets/</button>
+      <button class="filter-chip" data-filter="config">config/</button>
+      <button class="filter-chip" data-filter="frontend-services">frontend services/</button>
+      <button class="filter-chip" data-filter="frontend-context">frontend context/</button>
+      <button class="filter-chip" data-filter="frontend-components">frontend components/</button>
+      <button class="filter-chip" data-filter="frontend-pages">frontend pages/</button>
+    </div>
+
+    <table class="cheat" id="cheatTable">
+      <thead><tr><th style="width:30%">File</th><th style="width:32%">One-line purpose</th><th>What to point at live</th></tr></thead>
+      <tbody>
+
+      <tr class="group-row" data-group="routes"><td colspan="3">backend/src/routes/</td></tr>
+      <tr data-group="routes"><td class="path" data-tip="Every route in this file inherits router.use(authenticate) — point at line 27.">ticketRoutes.js</td><td>Every ticket endpoint + its middleware chain.</td><td>Show the status route's 6-argument middleware list; ask what happens if you delete <code>loadTicket</code> from it (permit() crashes reading undefined.status).</td></tr>
+      <tr data-group="routes"><td class="path" data-tip="Rate-limited only on login/refresh, not logout.">authRoutes.js</td><td>login, refresh, logout.</td><td>Point at <code>authRateLimiter</code> on the login route; explain <a class="xref" data-goto-section="sec-5" data-goto-el="dd-23">it's a no-op under NODE_ENV=test</a>.</td></tr>
+      <tr data-group="routes"><td class="path">categoryRoutes.js</td><td>GET /categories — read-only reference data.</td><td>Mention this endpoint wasn't in the original spec — added because the ticket-creation form needs it.</td></tr>
+      <tr data-group="routes"><td class="path">userRoutes.js</td><td>GET /users?role=Agent, Admin-only.</td><td>Show <code>requireRole('Admin')</code> — contrast with permit() which is ticket-scoped.</td></tr>
+      <tr data-group="routes"><td class="path">notificationRoutes.js</td><td>list + mark-read.</td><td>Show unread-first sort in the underlying service.</td></tr>
+      <tr data-group="routes"><td class="path">dashboardRoutes.js</td><td>GET /dashboard/summary.</td><td>Trace into dashboardService's aggregation.</td></tr>
+      <tr data-group="routes"><td class="path">healthRoutes.js</td><td>No-auth health check.</td><td>Point out <code>security: []</code> in its Swagger annotation.</td></tr>
+      <tr data-group="routes"><td class="path">index.js</td><td>Mounts every router under /api.</td><td>Ask a student to name the 7 mounted prefixes from memory.</td></tr>
+
+      <tr class="group-row" data-group="controllers"><td colspan="3">backend/src/controllers/</td></tr>
+      <tr data-group="controllers"><td class="path" data-tip="3 lines: pull req values, call service, format response.">ticketController.js</td><td>Every ticket HTTP↔service translation.</td><td>Count the lines in changeStatus() live — ask "where's the business logic?" (answer: not here).</td></tr>
+      <tr data-group="controllers"><td class="path">authController.js</td><td>login/refresh/logout controllers.</td><td>Show it never touches bcrypt/JWT directly — all in authService.</td></tr>
+      <tr data-group="controllers"><td class="path">commentController.js</td><td>add/list comments.</td><td>—</td></tr>
+      <tr data-group="controllers"><td class="path">attachmentController.js</td><td>upload + stream download.</td><td>Show <code>stream.pipe(res)</code> — never sends a filesystem path to the client.</td></tr>
+      <tr data-group="controllers"><td class="path">chatController.js</td><td>GET chat history only (sends happen over sockets).</td><td>Ask why there's no "send message" REST controller (answer: that's chatSocket.js).</td></tr>
+      <tr data-group="controllers"><td class="path">notificationController.js</td><td>list + mark-read.</td><td>—</td></tr>
+      <tr data-group="controllers"><td class="path">dashboardController.js</td><td>summary endpoint.</td><td>—</td></tr>
+      <tr data-group="controllers"><td class="path">categoryController.js</td><td>list categories.</td><td>—</td></tr>
+      <tr data-group="controllers"><td class="path">userController.js</td><td>list users (Admin only).</td><td>—</td></tr>
+      <tr data-group="controllers"><td class="path">activityLogController.js</td><td>GET ticket activity.</td><td>Another endpoint added beyond the original spec.</td></tr>
+      <tr data-group="controllers"><td class="path">healthController.js</td><td>uptime + DB connection state.</td><td>—</td></tr>
+
+      <tr class="group-row" data-group="services"><td colspan="3">backend/src/services/</td></tr>
+      <tr data-group="services"><td class="path" data-tip="changeStatus(), assignTicket(), listTickets() — the heart of the app.">ticketService.js</td><td>All ticket business logic.</td><td>Live-demo the illegal-transition 400 by calling changeStatus with a bad target.</td></tr>
+      <tr data-group="services"><td class="path" data-tip="issueTokenPair(), login() with lockout, refresh() with rotation.">authService.js</td><td>Login, lockout, token issuance/rotation, logout.</td><td>Show hashToken() using SHA-256 — tell the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-10">bcrypt-truncation story</a>.</td></tr>
+      <tr data-group="services"><td class="path">commentService.js</td><td>Add/list comments + notification fan-out.</td><td>—</td></tr>
+      <tr data-group="services"><td class="path">chatService.js</td><td>Persist + broadcast chat, notify offline participants.</td><td>Show the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-9">fetchSockets() presence check</a>.</td></tr>
+      <tr data-group="services"><td class="path">attachmentService.js</td><td>Upload metadata + stream lookup.</td><td>Show the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-11">two-step url assignment</a>.</td></tr>
+      <tr data-group="services"><td class="path">notificationService.js</td><td>Create + socket-push notifications.</td><td>Show the try/catch around the socket emit — DB write is unconditional.</td></tr>
+      <tr data-group="services"><td class="path">activityLogService.js</td><td>Write/read the business audit trail.</td><td>Contrast with Winston — this is the ONE thing students confuse.</td></tr>
+      <tr data-group="services"><td class="path">dashboardService.js</td><td>Aggregation-backed summary.</td><td>Show <a class="xref" data-goto-section="sec-5" data-goto-el="dd-5">$group vs find()+loop</a>.</td></tr>
+      <tr data-group="services"><td class="path">categoryService.js / userService.js</td><td>Simple read-only lookups.</td><td>—</td></tr>
+      <tr data-group="services"><td class="path" data-tip="upload/getUrl/delete/absolutePath — the adapter interface.">storage/localStorage.js</td><td>Local-disk storage adapter implementation.</td><td>Show safeExtension() — path traversal defense via filename whitelisting.</td></tr>
+      <tr data-group="services"><td class="path">storage/index.js</td><td>Adapter selection — the one line that'd change for S3.</td><td>—</td></tr>
+
+      <tr class="group-row" data-group="middlewares"><td colspan="3">backend/src/middlewares/</td></tr>
+      <tr data-group="middlewares"><td class="path" data-tip="Re-fetches the user from the DB every request — not just trusting the token payload.">auth.js</td><td>Verifies the JWT access token, sets req.user.</td><td>Delete the DB re-fetch live and ask what breaks (a deleted user keeps working until token expiry).</td></tr>
+      <tr data-group="middlewares"><td class="path" data-tip="Every case ends in return next(err) — ask what happens if you remove one `return`.">permit.js</td><td>The permission-matrix gate for every ticket action.</td><td>Walk the switch statement; show the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-8">double-next() bug</a> live.</td></tr>
+      <tr data-group="middlewares"><td class="path">loadTicket.js</td><td>Loads req.ticket once, validates the id shape first.</td><td>Show the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-15">ObjectId.isValid guard</a>.</td></tr>
+      <tr data-group="middlewares"><td class="path">validate.js</td><td>Runs express-validator's collected errors into the shared 400 format.</td><td>—</td></tr>
+      <tr data-group="middlewares"><td class="path">asyncHandler.js</td><td>Wraps async controllers so throw reaches next(err) automatically.</td><td>Delete the wrapper from one controller and show the request just hangs.</td></tr>
+      <tr data-group="middlewares"><td class="path">errorHandler.js</td><td>The one place every failure becomes a response.</td><td>Trigger an unhandled bug and show it collapses to a clean generic 500 + full stack in logs/error.log.</td></tr>
+      <tr data-group="middlewares"><td class="path">notFound.js</td><td>Unknown routes still get the shared error envelope.</td><td>Hit a nonexistent URL in Postman live.</td></tr>
+      <tr data-group="middlewares"><td class="path">rateLimiter.js</td><td>IP-based brute-force protection on auth routes.</td><td>Show the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-23">NODE_ENV==='test' no-op</a>.</td></tr>
+      <tr data-group="middlewares"><td class="path">requireRequestId.js</td><td>Enforces the x-request-id header on ticket creation.</td><td>Omit the header in Postman and show the 400.</td></tr>
+      <tr data-group="middlewares"><td class="path">requireRole.js</td><td>Generic role gate for non-ticket-scoped routes (Users list).</td><td>Contrast with permit() — this one has no ticket/ownership concept at all.</td></tr>
+      <tr data-group="middlewares"><td class="path">upload.js</td><td>Multer config: MIME whitelist + 5MB limit.</td><td>Try uploading a .exe in the demo and show the 400.</td></tr>
+      <tr data-group="middlewares"><td class="path">httpLogger.js</td><td>Morgan — console in dev, logs/access.log in prod.</td><td>—</td></tr>
+
+      <tr class="group-row" data-group="models"><td colspan="3">backend/src/models/</td></tr>
+      <tr data-group="models"><td class="path" data-tip="Compound index {status,assignedTo} + single-field {createdBy}.">Ticket.js</td><td>Core schema + both indexes.</td><td>Explain the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-14">compound index</a> live.</td></tr>
+      <tr data-group="models"><td class="path" data-tip="passwordHash, refreshTokenHash, failedLoginAttempts, lockUntil — all select:false.">User.js</td><td>Auth + lockout fields, all sensitive fields hidden by default.</td><td>Show why .select('+passwordHash') is required to even compare a login attempt.</td></tr>
+      <tr data-group="models"><td class="path">Comment.js / ChatMessage.js / Notification.js / ActivityLog.js / Category.js</td><td>Supporting collections, one schema each.</td><td>Notification's compound index: {recipient, read, createdAt} for "unread-first, newest-first."</td></tr>
+
+      <tr class="group-row" data-group="utils"><td colspan="3">backend/src/utils/</td></tr>
+      <tr data-group="utils"><td class="path" data-tip="Every legal edge + every role restriction lives in TRANSITIONS + ROLE_RESTRICTED_TRANSITIONS.">ticketStateMachine.js</td><td>The one place status transitions are legal/illegal.</td><td>Live-call assertTransition with an illegal pair in the Node REPL.</td></tr>
+      <tr data-group="utils"><td class="path" data-tip="Pure functions, no Express, no Mongoose — just plain objects in/out.">ticketPermissions.js</td><td>The permission matrix, framework-agnostic.</td><td>Point out it's reused by BOTH permit.js and chatSocket.js — one rulebook, two callers.</td></tr>
+      <tr data-group="utils"><td class="path">response.js</td><td>success()/fail() — the one envelope shape.</td><td>—</td></tr>
+      <tr data-group="utils"><td class="path">ApiError.js</td><td>The one error class the whole app throws.</td><td>Show the static factory methods (badRequest, forbidden, locked, etc).</td></tr>
+      <tr data-group="utils"><td class="path">jwt.js</td><td>signAccessToken/signRefreshToken/verify*.</td><td>Show the `type` claim distinguishing access vs refresh tokens.</td></tr>
+      <tr data-group="utils"><td class="path">logger.js</td><td>Winston setup — console in dev, files always.</td><td>Contrast with ActivityLog — the #1 thing students confuse.</td></tr>
+
+      <tr class="group-row" data-group="sockets"><td colspan="3">backend/src/sockets/</td></tr>
+      <tr data-group="sockets"><td class="path" data-tip="io.use(socketAuthMiddleware) — verified on EVERY connection, not just page load.">index.js</td><td>JWT handshake auth + connection lifecycle.</td><td>Ask: what stops a Requester from opening a raw socket to a ticket they don't own? (Answer: this file re-verifies on every connect, chatSocket re-checks on every join.)</td></tr>
+      <tr data-group="sockets"><td class="path">chatSocket.js</td><td>ticket:join / ticket:leave / chat:send handlers.</td><td>Show the permission re-check on join AND on send — twice, not once.</td></tr>
+      <tr data-group="sockets"><td class="path">io.js</td><td>The io registry avoiding a circular import.</td><td><a class="xref" data-goto-section="sec-5" data-goto-el="dd-21">See the deep-dive</a> — draw the import chain on a whiteboard.</td></tr>
+
+      <tr class="group-row" data-group="config"><td colspan="3">backend/src/config/</td></tr>
+      <tr data-group="config"><td class="path">env.js / dev.js / prod.js / index.js</td><td>Environment-based config split.</td><td>Show trustProxy differs between dev/prod.</td></tr>
+      <tr data-group="config"><td class="path">db.js</td><td>Mongo connection + graceful failure.</td><td>—</td></tr>
+
+      <tr class="group-row" data-group="frontend-services"><td colspan="3">frontend/src/services/</td></tr>
+      <tr data-group="frontend-services"><td class="path" data-tip="request interceptor attaches the token; response interceptor handles 401→refresh→retry.">api.js</td><td>The one shared Axios instance + refresh interceptor.</td><td>Walk the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-17">refreshInFlight de-dup</a> live.</td></tr>
+      <tr data-group="frontend-services"><td class="path">tokenStorage.js</td><td>localStorage read/write for tokens + user.</td><td>—</td></tr>
+      <tr data-group="frontend-services"><td class="path">ticketService.js / authService.js / chatService.js / notificationService.js / categoryService.js / userService.js</td><td>Every Axios call in the app, grouped by resource.</td><td>Grep the whole frontend for "axios" — only this folder should match.</td></tr>
+
+      <tr class="group-row" data-group="frontend-context"><td colspan="3">frontend/src/context/</td></tr>
+      <tr data-group="frontend-context"><td class="path" data-tip="onSessionExpired registration + connectSocket on login/refresh.">AuthContext.jsx</td><td>Current user + login/logout + session-expiry handling.</td><td>Trace what happens end-to-end when a refresh token finally expires.</td></tr>
+      <tr data-group="frontend-context"><td class="path">TicketContext.jsx</td><td>Ticket list state: filters, pagination, results.</td><td>Show setFilters resetting page to 1 — ask why (stale page number after a filter change).</td></tr>
+
+      <tr class="group-row" data-group="frontend-components"><td colspan="3">frontend/src/components/</td></tr>
+      <tr data-group="frontend-components"><td class="path">Modal.jsx</td><td>Generic overlay/panel shell, content via children.</td><td>Show it's used for CreateTicketModal — ask what a ConfirmDelete modal reusing it would look like.</td></tr>
+      <tr data-group="frontend-components"><td class="path">ChatBox.jsx</td><td>Per-ticket chat: REST history + live socket updates.</td><td>Show the join-on-mount/leave-on-unmount cleanup function.</td></tr>
+      <tr data-group="frontend-components"><td class="path">NotificationBell.jsx</td><td>Bell + unread badge + live push.</td><td>Trigger a status change from another role's session and watch it arrive live.</td></tr>
+      <tr data-group="frontend-components"><td class="path">AttachmentUploader.jsx</td><td>File input + progress + list.</td><td>Show onUploadProgress wiring to a percentage.</td></tr>
+      <tr data-group="frontend-components"><td class="path">FilterBar.jsx / Pagination.jsx / TicketCard.jsx</td><td>Read/write TicketContext directly, no props needed.</td><td>—</td></tr>
+      <tr data-group="frontend-components"><td class="path">ProtectedRoute.jsx</td><td>Auth gate for the whole authenticated route tree.</td><td>Show the <a class="xref" data-goto-section="sec-5" data-goto-el="dd-19">initializing-flash fix</a>.</td></tr>
+
+      <tr class="group-row" data-group="frontend-pages"><td colspan="3">frontend/src/pages/</td></tr>
+      <tr data-group="frontend-pages"><td class="path">TicketDetail.jsx</td><td>Promise.allSettled fetch + workflow actions + chat + attachments.</td><td>The single richest file to demo live — covers 5+ patterns at once.</td></tr>
+      <tr data-group="frontend-pages"><td class="path">TicketList.jsx / Login.jsx / Dashboard.jsx</td><td>One page per top-level route.</td><td>—</td></tr>
+
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ SECTION 7: TRAINER NARRATION SCRIPT ============ -->
+  <section id="sec-7" class="panel">
+    <h1>7. Trainer Narration Script — Mapped to the Schedule</h1>
+    <div class="day-tabs">
+      <button class="day-tab active" data-day="day1">Day 1</button>
+      <button class="day-tab" data-day="day2">Day 2</button>
+    </div>
+
+    <div class="hour-panels active" id="day1">
+      <div class="hour-card">
+        <h3>Day 1, Hour 1 — Kickoff + starter repo walkthrough</h3>
+        <div class="files">Open: README.md → backend/src/ folder tree → backend/src/app.js</div>
+        <p>"Before we write a line of code, I want you to see the shape of what we're building toward, because
+        every hour after this one is going to add exactly one more piece to this same skeleton. This is
+        TicketDesk — an internal support-ticket system with three roles. Notice the folder names:
+        <code>routes</code>, <code>controllers</code>, <code>services</code>, <code>middlewares</code>,
+        <code>models</code>. That's not decoration — it's the single biggest difference between a tutorial project
+        and something a real team can maintain. We'll build up to why in Hour 6." Walk
+        <a class="xref" data-goto-section="sec-2">the folder tree from section 2 of this doc</a>. Show <code>app.js</code> — point at the middleware order (helmet, cors,
+        compression, json parsing, mongo-sanitize, httpLogger, routes, notFound, errorHandler) and say: "every one
+        of these lines runs on every single request, in this exact order, before your route ever sees it."
+        Show the DB connection succeeding via <code>npm run dev</code> in the terminal.</p>
+        <div class="transition">Transition: "Right now, nothing checks who you are. Let's fix that."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 1, Hour 2 — Auth Part 1: JWT + first role-check middleware (trainer builds live)</h3>
+        <div class="files">Open: middlewares/auth.js, utils/jwt.js, models/User.js</div>
+        <p>"We're going to build the access-token check live. Every protected route needs to answer one question:
+        who is making this request. Watch: we read the Authorization header, split off the Bearer scheme, verify
+        the JWT — and here's the detail a lot of tutorials skip — we then go BACK to the database and re-fetch the
+        user." Type out <code>authenticate</code> from scratch, narrating each line against the real file. Ask:
+        "why re-fetch from the DB if the token already has the role in it?" Answer live: a deleted or
+        deactivated account keeps working until the token naturally expires otherwise. Then build one simple
+        role-check inline (e.g. "only Admin can hit this one route") to set up Hour 3's generalization.</p>
+        <div class="transition">Transition: "That one-off check doesn't scale to 9 different actions across 3
+        roles — tomorrow's you will not thank today's you for copy-pasting that block 9 times. Let's build the
+        real thing."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 1, Hour 3 — Auth Part 2: full Permission Matrix (students build)</h3>
+        <div class="files">Open: utils/ticketPermissions.js, middlewares/permit.js</div>
+        <p>"Your task: build out <code>canCreateTicket</code>, <code>canViewTicket</code>,
+        <code>canAssignTicket</code>, <code>canChangeStatus</code>, <code>canDeleteTicket</code>,
+        <code>canComment</code> against this exact table." Project the permission matrix table from section 2 of
+        <code>ticketPermissions.js</code>'s own header comment. Let students build the pure functions first
+        (no Express); THEN show how <code>permit.js</code> wires them into a middleware factory via
+        <code>permit('createTicket')</code>. Call out live: "notice these functions take a plain
+        <code>{id, role}</code> object, not a live Mongoose user — that's why we can unit test all nine of these
+        without ever touching a database, which you'll see in <code>tests/unit/ticketPermissions.test.js</code>."</p>
+        <div class="transition">Transition: "Permissions answer who can act. Next we need rules for what a ticket
+        is even allowed to become."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 1, Hour 4 — Workflow State Machine Part 1: skeleton + first 2 transitions (trainer builds)</h3>
+        <div class="files">Open: utils/ticketStateMachine.js</div>
+        <p>"Status is not a free-text field. Watch what happens if it were —" (briefly demo setting an arbitrary
+        status via a raw Mongo update, showing nothing stops it). "Now let's build the adjacency graph." Build
+        <code>STATUSES</code>, <code>TRANSITIONS</code>, and <code>assertTransition()</code> live, wiring in just
+        Open→Assigned and Assigned→InProgress first. Show it throwing a 400 for an illegal pair in a scratch
+        script.</p>
+        <div class="transition">Transition: "That's two transitions out of six, and none of the role restrictions
+        yet. Your turn to finish the graph."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 1, Hour 5 — Workflow State Machine Part 2: remaining transitions + role guards (students build)</h3>
+        <div class="files">Open: utils/ticketStateMachine.js, tests/unit/ticketStateMachine.test.js</div>
+        <p>Students add InProgress→Resolved, Resolved→Closed, Closed→Reopened, Reopened→Assigned, plus
+        <code>ROLE_RESTRICTED_TRANSITIONS</code> for the two Agent/Admin-only edges. Run the existing unit test
+        suite as the checkpoint: "if these pass, your state machine matches the spec exactly." Then tell the real
+        story: "this exact function had a real bug during this build — the Reopen exception for Requesters wasn't
+        in the permission check at all, only in the state machine's comment. The fix lives in
+        <code>ticketPermissions.js</code>'s <code>canChangeStatus</code>, and we'll hit it again in
+        <a class="xref" data-goto-section="sec-5" data-goto-el="dd-12">the deep-dives session</a>."</p>
+        <div class="transition">Transition: "We've now written the same try/catch-and-format-response pattern
+        about six times without realizing it. Let's stop doing that."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 1, Hour 6 — Reusable response/error format + asyncHandler (retrofit)</h3>
+        <div class="files">Open: utils/response.js, middlewares/asyncHandler.js, utils/ApiError.js, middlewares/errorHandler.js</div>
+        <p>"Go back to any controller you wrote this morning. I bet it has a try/catch in it, or it doesn't, and
+        if a promise inside it rejects, that request hangs forever." Demonstrate the hang live by temporarily
+        removing <code>asyncHandler</code> from one controller and calling it with bad input. Then build
+        <code>success()</code>/<code>fail()</code>, <code>ApiError</code>, <code>asyncHandler</code>, and
+        <code>errorHandler.js</code> live (see <a class="xref" data-goto-section="sec-4" data-goto-el="kp-response">the full pattern writeup</a>), retrofitting every controller built so far to use them. End on: "every
+        response in this entire app, from here on, has exactly one of two shapes. The frontend never has to guess."</p>
+        <div class="transition">Transition: "Our ticket list endpoint currently does a full collection scan every
+        time. Let's make it fast, and let's make it filterable."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 1, Hour 7 — Query Optimization (indexing + aggregation) + Search/Sort/Filter/Pagination</h3>
+        <div class="files">Open: models/Ticket.js, services/ticketService.js (listTickets), services/dashboardService.js</div>
+        <p>Show the compound index <code>{status:1, assignedTo:1}</code> and explain the query pattern it serves
+        (<a class="xref" data-goto-section="sec-5" data-goto-el="dd-14">section 5 deep-dive</a>). Build <code>listTickets()</code>'s pagination/search/sort live, then pivot to
+        <code>dashboardService.js</code>'s aggregation pipeline — run <a class="xref" data-goto-section="sec-5" data-goto-el="dd-5">the "why not find()+loop" comparison</a> from
+        section 5 as a live discussion, ideally with <code>explain()</code> output on screen if time allows.</p>
+        <div class="transition">Transition: "Backend's functionally complete for today. Tomorrow, we build the
+        interface real people actually touch — and we're going to reuse everything we just built the exact same
+        way twice: once as components, once as data fetching."</div>
+      </div>
+    </div>
+
+    <div class="hour-panels" id="day2">
+      <div class="hour-card">
+        <h3>Day 2, Hour 1 — Enterprise frontend architecture walkthrough + Layout shell</h3>
+        <div class="files">Open: frontend/src/ folder tree, layouts/AppLayout.jsx</div>
+        <p>"Same instinct as yesterday morning — folder shape first. <code>components/</code> vs
+        <code>pages/</code> vs <code>context/</code> vs <code>services/</code> — and notice
+        <code>services/</code> again: it's the ONLY place Axios is allowed to be imported, exactly like
+        yesterday's services layer was the only place that touched Mongoose." Build
+        <code>AppLayout.jsx</code>'s Sidebar + Topbar + <code>&lt;Outlet/&gt;</code> shell live.</p>
+        <div class="transition">Transition: "This layout needs to know who's logged in, on every page, without us
+        passing that down by hand. That's today's first real concept."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 2, Hour 2 — useContext: AuthContext (trainer) + TicketContext (students)</h3>
+        <div class="files">Open: context/AuthContext.jsx, context/TicketContext.jsx</div>
+        <p>Build <code>AuthContext</code> live: <code>user</code> state, <code>login</code>/<code>logout</code>,
+        and the <code>onSessionExpired</code> registration. Show <a class="xref" data-goto-section="sec-4" data-goto-el="kp-context">the prop-drilling counter-example</a>
+        on screen. Then have students build <code>TicketContext</code> following the exact same shape:
+        state + setters + one async fetch function, exposed via a <code>useTicketContext()</code> hook.</p>
+        <div class="transition">Transition: "Context gives every component access to shared state. Now let's
+        build the actual pieces that read it."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 2, Hour 3 — useState: TicketCard + Modal (trainer), FilterBar + Pagination (students)</h3>
+        <div class="files">Open: components/TicketCard.jsx, components/Modal.jsx, components/FilterBar.jsx, components/Pagination.jsx</div>
+        <p>Build <code>Modal.jsx</code> live emphasizing it takes <code>children</code> and a <code>footer</code>
+        — it knows nothing about tickets. Build <code>CreateTicketModal</code> using it. Students then build
+        <code>FilterBar</code> and <code>Pagination</code> against the same contract: read from
+        <code>useTicketContext()</code>, write back via <code>setFilters</code>/<code>setPage</code>, no props
+        passed in from a parent.</p>
+        <div class="transition">Transition: "None of this renders anything real yet — we still need to actually
+        fetch tickets from the server when the page loads, or when a filter changes."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 2, Hour 4 — useEffect: mount-time fetching, dependency arrays, cleanup, Promise.allSettled</h3>
+        <div class="files">Open: pages/TicketList.jsx, pages/TicketDetail.jsx, components/ChatBox.jsx</div>
+        <p>Show <code>TicketList.jsx</code>'s <code>useEffect(() => { fetchTickets() }, [filters, page])</code> —
+        "this re-runs exactly when the dependency array says it should, no more, no less." Then go deep on
+        <code>TicketDetail.jsx</code>'s <code>Promise.allSettled</code> fetch (<a class="xref" data-goto-section="sec-3">section 3's request trace</a> +
+        <a class="xref" data-goto-section="sec-5" data-goto-el="dd-2">section 5's deep dive</a>) and <code>ChatBox.jsx</code>'s join-on-mount/leave-on-unmount cleanup function — "the
+        function <code>useEffect</code> returns is not optional here; without it, every remount would join a new
+        socket room and never leave the old one."</p>
+        <div class="transition">Transition: "Everything works on your laptop. Let's make it work somewhere else."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 2, Hour 5 — Deployment Part 1: env config + build process</h3>
+        <div class="files">Open: backend/.env.example, frontend/.env.example, backend/src/config/, docker-compose.yml</div>
+        <p>Walk the env/dev/prod config split (section 2). Run <code>npm run build</code> for the frontend live
+        and show the <code>dist/</code> output; explain that <code>VITE_API_BASE_URL</code> is baked in at build
+        time (frontend Dockerfile <code>ARG</code>/<code>ENV</code>), not read at runtime — a genuinely common
+        deployment gotcha worth calling out explicitly.</p>
+        <div class="transition">Transition: "Config's ready. Let's actually put this somewhere with a real URL."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 2, Hour 6 — Deployment Part 2: deploy backend + frontend to a live URL</h3>
+        <div class="files">Open: docker-compose.yml, backend/Dockerfile, frontend/Dockerfile</div>
+        <p>Run <code>docker-compose up --build</code> live (or your chosen host's equivalent within the scope
+        notes). Seed the database (<code>docker-compose exec backend npm run seed</code>), and load the deployed
+        frontend URL in a browser to prove it end-to-end.</p>
+        <div class="transition">Transition: "Tomorrow's not really tomorrow — it's the last hour. Let's make sure
+        every team can explain what they built."</div>
+      </div>
+
+      <div class="hour-card">
+        <h3>Day 2, Hour 7 — Portfolio pass + team present/explain-your-build round</h3>
+        <div class="files">Open: this document's <a class="xref" data-goto-section="sec-8">Q&amp;A bank</a> and <a class="xref" data-goto-section="sec-10">demo runbook</a></div>
+        <p>Each team walks their own build through the same <a class="xref" data-goto-section="sec-3">request-trace exercise</a>, live, in front
+        of the room. Use the <a class="xref" data-goto-section="sec-8">Q&amp;A bank</a> as a rapid-fire round afterward — pull 2-3 trick questions per team to
+        simulate interview-style scrutiny.</p>
+        <div class="transition">End of workshop.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 8: Q&A BANK ============ -->
+  <section id="sec-8" class="panel">
+    <h1>8. Anticipated Student Questions (Q&amp;A Bank)</h1>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">Auth</h2>
+      <div class="qa-item"><div class="q">Why two tokens instead of one long-lived JWT?</div><p>A single long-lived
+      token that leaks (XSS, log exposure) is valid until it naturally expires — could be days. Splitting into a
+      short-lived access token (15 min) and a rotating refresh token means a leaked access token has a tiny
+      window, and a leaked refresh token gets invalidated the moment it's used once (rotation) or logout is
+      called.</p></div>
+      <div class="qa-item"><div class="q">Why store a hash of the refresh token instead of the token itself?</div>
+      <p>Same reasoning as passwords — if the database were ever read by an attacker, they'd get hashes, not
+      usable tokens. Unlike passwords, this hash is SHA-256, not bcrypt — see the dedicated deep-dive in section 5
+      for exactly why bcrypt would silently break here.</p></div>
+      <div class="qa-item"><div class="q">What actually happens if my access token expires mid-session?</div>
+      <p>The next API call gets a 401, the axios interceptor in <code>api.js</code> catches it, silently exchanges
+      the refresh token for a new pair, and retries the original request — you never see a login prompt unless the
+      refresh token itself is also invalid.</p></div>
+      <div class="qa-item"><div class="q">Why both an IP rate limiter AND per-account lockout?</div><p>They stop
+      different attacks. The rate limiter (5 attempts / 15 min per IP) stops one machine hammering many accounts
+      (credential stuffing). Account lockout (5 attempts per account, any IP) stops a distributed attack
+      spreading guesses across many IPs at one account. Either alone leaves a gap the other closes.</p></div>
+      <div class="qa-item trick"><div class="q">Why not just make the access token last 7 days too, so you never
+      need a refresh endpoint at all?</div><p>Because there'd be no way to revoke it. A short access token plus a
+      revocable, rotating refresh token gets you both convenience (you're not logging in every 15 minutes) and
+      the ability to actually kill a session server-side (logout, or detected refresh-token reuse) — a single
+      long-lived JWT can't be un-issued once it's out.</p></div>
+    </div>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">Permission matrix</h2>
+      <div class="qa-item"><div class="q">Why isn't this just a bunch of <code>if</code> statements in each
+      route?</div><p>It is a bunch of if statements — just all in one testable file
+      (<code>ticketPermissions.js</code>) instead of scattered across nine controllers where they'd drift out of
+      sync with each other over time.</p></div>
+      <div class="qa-item"><div class="q">Can a Requester ever see another Requester's ticket?</div><p>No —
+      <code>canViewTicket</code> checks ownership for Requesters unconditionally. Agents and Admins can view any
+      ticket by design (they need to triage the whole queue).</p></div>
+      <div class="qa-item"><div class="q">Why can an Agent only self-assign, but an Admin assign to anyone?</div>
+      <p>Reflects real triage workflows — an agent claiming their own work is a self-service action; handing work
+      to someone else is a supervisory action reserved for Admins.</p></div>
+      <div class="qa-item"><div class="q">What actually stops someone from bypassing the frontend and calling the
+      API directly to do something they shouldn't?</div><p>Nothing on the frontend is the actual gate —
+      <code>middlewares/permit.js</code> re-checks every one of these rules server-side on every request,
+      regardless of what UI (if any) made the call. The frontend's <code>utils/permissions.js</code> mirror is
+      explicitly documented as UX-only.</p></div>
+      <div class="qa-item trick"><div class="q">Why is the permission matrix a separate file from the state
+      machine, when they both gate the same status-change endpoint?</div><p>They answer different questions:
+      "is this role/ownership combination allowed to act at all" (permissions) vs. "is this specific status
+      transition legal regardless of who's asking" (state machine). Merging them would mean re-deriving the
+      workflow graph every time you touched a role rule, and vice versa — they're tested separately for exactly
+      this reason.</p></div>
+    </div>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">Workflow state machine</h2>
+      <div class="qa-item"><div class="q">Why can't a ticket go straight from Open to Resolved?</div><p>Because
+      the workflow models a real support process — someone has to be assigned and working on it before it can be
+      called resolved. Skipping straight there would mean no assignee ever got attributed to the fix.</p></div>
+      <div class="qa-item"><div class="q">Why is Resolved→Closed Admin-only, but Assigned→InProgress isn't?</div>
+      <p>Closing is treated as a final sign-off — a quality gate an Admin owns. Day-to-day status progression
+      (claiming, starting work, resolving) is left to the assigned agent so Admins aren't a bottleneck for normal
+      workflow.</p></div>
+      <div class="qa-item"><div class="q">Why can a Requester reopen a ticket but not do anything else with
+      status?</div><p>It's the one place the customer's own judgment ("this isn't actually fixed") has to be able
+      to override a Closed state, without giving them any other status-changing power.</p></div>
+      <div class="qa-item"><div class="q">What happens if I try an illegal transition — does it 500?</div>
+      <p>No — <code>assertTransition</code> throws an <code>ApiError.badRequest</code> (400), which flows through
+      the normal error-handling path to a clean, expected error response, never a raw crash.</p></div>
+      <div class="qa-item trick"><div class="q">Why not just use PATCH for everything (title, description,
+      status, assignedTo) instead of dedicated <code>/status</code> and <code>/assign</code> endpoints?</div>
+      <p>A generic PATCH invites exactly the free-form CRUD this app is designed to prevent — nothing would stop
+      a client from PATCHing <code>status</code> directly to <code>Closed</code> from <code>Open</code> in one
+      call. Dedicated endpoints let each one carry its own validator and its own service-level enforcement
+      (the state machine, the assignment rules) instead of trying to cram conditional business logic into one
+      generic handler that has to guess which fields were even intentionally sent.</p></div>
+    </div>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">Query optimization / aggregation</h2>
+      <div class="qa-item"><div class="q">When do I actually need an index vs. just writing a good query?</div>
+      <p>An index helps when the query pattern repeats and the collection is large enough that a full scan is
+      expensive. This app's compound index exists because "agent's assigned, non-closed tickets" is one of the
+      most frequent real queries, not a one-off report.</p></div>
+      <div class="qa-item"><div class="q">Why does the dashboard use <code>$group</code> instead of just
+      fetching everything?</div><p>Because it only needs six aggregate numbers, not every ticket document — see
+      the dedicated deep-dive in section 5 for the exact cost difference.</p></div>
+      <div class="qa-item"><div class="q">How does pagination avoid loading the whole collection?</div>
+      <p><code>.skip(skip).limit(limit)</code> in <code>ticketService.listTickets</code> — MongoDB only returns
+      the requested page's worth of documents, and the total count is computed by a separate, parallel
+      <code>countDocuments</code> call.</p></div>
+      <div class="qa-item"><div class="q">Why run the items query and the count query in parallel instead of
+      sequentially?</div><p>They're independent — see the <code>Promise.all</code> deep-dive in section 5.</p></div>
+      <div class="qa-item trick"><div class="q">Since <code>skip/limit</code> pagination is well-known to get
+      slower on very large collections, why use it here instead of cursor-based pagination?</div><p>Honest
+      answer: it's a deliberate scope trade-off for a training app whose ticket volumes are small. In a system
+      genuinely expecting deep pagination over millions of tickets, you'd reach for a cursor
+      (<code>_id</code>-based, "give me tickets created before this id") instead — worth naming explicitly as the
+      production-scale answer, not something this codebase claims to have solved.</p></div>
+    </div>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">Socket.io chat</h2>
+      <div class="qa-item"><div class="q">Why verify the JWT again in the socket handshake if the user already
+      logged in over REST?</div><p>A REST login only proves you were authenticated at the moment you fetched the
+      page. A socket connection is long-lived and separate — without re-verifying at handshake time, anyone who
+      could guess a ticket id could open a raw socket connection straight to <code>ticket:join</code> without
+      ever having passed through the REST auth check at all.</p></div>
+      <div class="qa-item"><div class="q">What's actually inside a "room" in Socket.io — is it a real thing on the
+      server?</div><p>A room is just a string label Socket.io tracks internally, mapping which connected sockets
+      have called <code>socket.join(roomName)</code>. <code>io.to(room).emit()</code> looks up that internal
+      mapping and only sends to matching sockets — there's no separate persistent object per room beyond that
+      membership tracking.</p></div>
+      <div class="qa-item"><div class="q">Why re-check permissions on both <code>ticket:join</code> AND
+      <code>chat:send</code> instead of just once at join time?</div><p>Ticket assignment can change while a
+      socket connection stays open (e.g. an Admin reassigns the ticket to someone else mid-conversation) — a
+      permission check only at join time would let a now-unauthorized user keep sending messages into a room they
+      should have lost access to.</p></div>
+      <div class="qa-item"><div class="q">If Socket.io already delivers messages live, why bother saving them to
+      MongoDB at all?</div><p>Sockets have no memory — a client that wasn't connected when a message was sent (or
+      refreshes the page) has no way to "catch up" on missed socket events. See the dedicated key-pattern
+      explanation in section 4.</p></div>
+      <div class="qa-item trick"><div class="q">Could you scale this chat to multiple backend server instances
+      behind a load balancer as-is?</div><p>Not without a change — <code>sockets/io.js</code>'s in-memory registry
+      and Socket.io's default in-memory room tracking only know about connections on that one process. Scaling
+      horizontally needs a shared adapter (Socket.io's Redis adapter is the standard answer) so <code>io.to(room)</code>
+      can reach sockets connected to a different server instance. Good to say plainly: this repo doesn't solve
+      that, and shouldn't pretend to.</p></div>
+    </div>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">File upload</h2>
+      <div class="qa-item"><div class="q">Why memory storage in Multer instead of writing straight to disk?</div>
+      <p>Keeps <code>upload.js</code> (Express middleware, transport concern) fully decoupled from where/how the
+      file is actually persisted — the storage adapter (section 4/5) is the only thing that knows about disk
+      paths, which is exactly what makes swapping to S3 later a one-file change.</p></div>
+      <div class="qa-item"><div class="q">How does the app stop someone uploading an .exe renamed to
+      photo.jpg?</div><p>MIME-type checking in <code>upload.js</code>'s <code>fileFilter</code> reads the
+      declared content-type from the multipart request, not the filename extension — but worth being honest with
+      students that a determined attacker can still lie about MIME type in the request; this app's real
+      guarantee is limiting size and filtering by declared type, not deep content inspection.</p></div>
+      <div class="qa-item"><div class="q">Why is the download URL a controller route instead of a static file
+      path?</div><p>So the raw filesystem location is never exposed to the client, permission checks (is this
+      user allowed to see this ticket) can run before the bytes are streamed, and the storage backend can change
+      later without changing the URL shape the frontend already depends on.</p></div>
+      <div class="qa-item"><div class="q">What actually happens to the uploaded filename?</div><p>It's replaced
+      entirely with a random UUID plus a whitelisted extension (<code>safeExtension()</code> in
+      <code>localStorage.js</code>) — the original filename is only kept as display metadata on the
+      <code>Ticket.attachments</code> subdocument, never used to construct a filesystem path.</p></div>
+      <div class="qa-item trick"><div class="q">If two different tickets' attachments could somehow generate the
+      same random filename, what happens?</div><p><code>crypto.randomUUID()</code> makes a collision practically
+      impossible (122 bits of randomness), but the deeper answer: even if it happened, it wouldn't matter, because
+      every attachment's <em>identity</em> the app actually cares about is its Mongo subdocument <code>_id</code>
+      and its ticket-scoped download URL — the on-disk filename is an internal storage detail, not something any
+      client-facing logic keys off of.</p></div>
+    </div>
+
+    <div class="qa-topic">
+      <h2 style="border:none;padding:0;">Deployment</h2>
+      <div class="qa-item"><div class="q">Why does the frontend need its API URL baked in at build time instead
+      of read from an env var at runtime?</div><p>Vite (like most static-site build tools) inlines
+      <code>import.meta.env.VITE_*</code> values into the compiled JS bundle at build time — there's no Node
+      process running in the user's browser to read a live environment variable from. That's why the frontend
+      Dockerfile takes it as a build <code>ARG</code>, not a runtime <code>ENV</code>.</p></div>
+      <div class="qa-item"><div class="q">Why does docker-compose publish the backend on one port for both REST
+      and Socket.io?</div><p>Socket.io attaches to the same underlying HTTP server the Express app uses (see
+      section 5's <code>http.createServer</code> deep-dive) — there was only ever one server to expose a port
+      for.</p></div>
+      <div class="qa-item"><div class="q">Why is Mongo given a named volume in docker-compose instead of just
+      letting the container's filesystem hold the data?</div><p>A container's own filesystem is destroyed when the
+      container is removed/rebuilt; a named volume persists independently of the container's lifecycle, so
+      <code>docker-compose down &amp;&amp; docker-compose up</code> doesn't wipe the database.</p></div>
+      <div class="qa-item"><div class="q">What's the actual difference between the dev config and prod config
+      here?</div><p><code>config/dev.js</code> vs <code>config/prod.js</code> — currently the main difference is
+      <code>trustProxy</code> (production trusts the first proxy hop for correct client IPs behind a load
+      balancer, which the rate limiter depends on for real client IPs) — small today, but it's the seam where
+      more prod-specific behavior would go as the app grows.</p></div>
+      <div class="qa-item trick"><div class="q">Why is there no CI/CD pipeline, blue-green deploy, or zero-downtime
+      migration story in this repo?</div><p>Explicitly out of scope for a training exercise — the scope notes in
+      the session plan call this "advanced deployment pipelines (scoped)". The honest answer for an interview
+      setting: this repo demonstrates the application-level concerns (config split, containerization, health
+      checks); orchestration-level concerns (CI/CD, rolling deploys) are a distinct skill set intentionally not
+      bundled into a 2-day full-stack review.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 9: GLOSSARY ============ -->
+  <section id="sec-9" class="panel">
+    <h1>9. Glossary</h1>
+    <dl class="glossary-grid">
+      <div class="gterm"><dt>JWT (JSON Web Token)</dt><dd>The signed, self-contained token this app uses for both
+      access and refresh tokens — a base64 header+payload+signature string that <code>utils/jwt.js</code>
+      signs/verifies with a server-side secret, distinguishing the two by a <code>type</code> claim.</dd></div>
+      <div class="gterm"><dt>Access token</dt><dd>Short-lived (15 min default) JWT sent as
+      <code>Authorization: Bearer</code> on every request and the socket handshake — what <code>auth.js</code>
+      actually checks.</dd></div>
+      <div class="gterm"><dt>Refresh token</dt><dd>Long-lived (7 day default) JWT exchanged for a new access
+      token via <code>POST /auth/refresh</code>; rotated and revocable, unlike a plain access token.</dd></div>
+      <div class="gterm"><dt>Middleware</dt><dd>An Express function of shape <code>(req, res, next)</code> that
+      runs before the final route handler — this app's whole security/validation story is a chain of these
+      (auth → validate → loadTicket → permit).</dd></div>
+      <div class="gterm"><dt>Aggregation pipeline</dt><dd>MongoDB's server-side data-processing stages
+      (<code>$match</code>, <code>$group</code>) used in <code>dashboardService.js</code> to compute counts
+      inside the database instead of pulling every document into Node.</dd></div>
+      <div class="gterm"><dt>Compound index</dt><dd>One Mongo index built across multiple fields together —
+      <code>{status:1, assignedTo:1}</code> on <code>Ticket</code> — so a query filtering on both fields is
+      satisfied directly from the index.</dd></div>
+      <div class="gterm"><dt>WebSocket vs REST</dt><dd>REST is request/response — the client always initiates.
+      WebSocket (via Socket.io here) is a persistent two-way connection — either side can push at any time, which
+      is why chat and notifications use it and CRUD operations don't.</dd></div>
+      <div class="gterm"><dt>Service layer</dt><dd>The <code>services/</code> folder — where business logic
+      actually lives, callable from both REST controllers and Socket.io handlers without duplication.</dd></div>
+      <div class="gterm"><dt>Response envelope</dt><dd>The consistent <code>{ success, message, data }</code> /
+      <code>{ success, message, details }</code> shape every endpoint returns, built by
+      <code>utils/response.js</code> — functions like a lightweight DTO contract without a separate DTO class
+      per endpoint.</dd></div>
+      <div class="gterm"><dt>Permission matrix</dt><dd>The role × action table (Admin/Agent/Requester ×
+      create/view/assign/etc) implemented as pure functions in <code>utils/ticketPermissions.js</code>.</dd></div>
+      <div class="gterm"><dt>State machine</dt><dd>Here, the ticket status workflow — a fixed graph of legal
+      transitions (<code>utils/ticketStateMachine.js</code>) that status changes must follow.</dd></div>
+      <div class="gterm"><dt>Storage adapter pattern</dt><dd>Hiding "where files actually live" behind a
+      three-function interface (<code>upload/getUrl/delete</code>) so the storage backend can change without
+      touching the business logic that calls it.</dd></div>
+      <div class="gterm"><dt>ActivityLog vs Winston</dt><dd>ActivityLog is a Mongo collection — a business-facing
+      audit trail shown in the product UI. Winston is a technical logging library writing to
+      <code>logs/*.log</code> for engineers — never conflate the two.</dd></div>
+      <div class="gterm"><dt>bcrypt</dt><dd>A slow, salted password-hashing algorithm used here for
+      <code>User.passwordHash</code> — deliberately slow to resist brute-forcing, and NOT used for refresh tokens
+      (see SHA-256 below and section 5).</dd></div>
+      <div class="gterm"><dt>SHA-256</dt><dd>A fast, fixed-length cryptographic digest used to hash refresh
+      tokens in this app — appropriate because refresh tokens are already high-entropy secrets, not guessable
+      human passwords.</dd></div>
+      <div class="gterm"><dt>Timing-safe comparison</dt><dd><code>crypto.timingSafeEqual</code> — compares two
+      buffers in constant time regardless of where they first differ, preventing an attacker from inferring a
+      correct hash byte-by-byte via response-time differences.</dd></div>
+      <div class="gterm"><dt>CORS</dt><dd>Cross-Origin Resource Sharing — the browser security rule blocking a
+      page on one origin from calling an API on another unless the API explicitly allows it; configured here via
+      <code>FRONTEND_ORIGIN</code>, never hardcoded.</dd></div>
+      <div class="gterm"><dt>Helmet</dt><dd>An Express middleware that sets a batch of security-related HTTP
+      response headers by default — applied globally in <code>app.js</code>.</dd></div>
+      <div class="gterm"><dt>Rate limiting</dt><dd>Capping how many requests a client can make in a time window —
+      here, 5 login/refresh attempts per 15 minutes per IP, distinct from the separate per-account lockout.</dd></div>
+      <div class="gterm"><dt>Socket.io room</dt><dd>A server-side label a connected socket can join/leave;
+      <code>io.to(room).emit()</code> broadcasts only to sockets currently in that room.</dd></div>
+      <div class="gterm"><dt>Handshake authentication</dt><dd>Verifying identity at the moment a Socket.io
+      connection is first established (<code>io.use(socketAuthMiddleware)</code>), not just relying on an earlier
+      REST login.</dd></div>
+      <div class="gterm"><dt>Mongoose</dt><dd>The ODM (Object-Document Mapper) this app uses to define schemas,
+      validation, and indexes on top of the raw MongoDB driver.</dd></div>
+      <div class="gterm"><dt>Subdocument</dt><dd>A Mongoose document embedded inside another document's array
+      field — <code>Ticket.attachments</code> is an array of attachment subdocuments, each with its own
+      auto-assigned <code>_id</code>.</dd></div>
+      <div class="gterm"><dt>Populate</dt><dd>Mongoose's mechanism for resolving a stored ObjectId reference
+      (e.g. <code>Ticket.createdBy</code>) into the actual referenced document's fields at query time.</dd></div>
+      <div class="gterm"><dt>ObjectId</dt><dd>MongoDB's default 12-byte document identifier type — validated
+      explicitly in this app (<code>mongoose.Types.ObjectId.isValid()</code>) before being used in a query, to
+      turn a malformed id into a clean 400 instead of a raw CastError.</dd></div>
+      <div class="gterm"><dt>express-validator</dt><dd>The validation library used to declare per-field rules
+      (<code>isMongoId()</code>, <code>isIn()</code>, etc) on incoming requests, one chain per resource in
+      <code>validators/</code>.</dd></div>
+      <div class="gterm"><dt>asyncHandler</dt><dd>A wrapper (<code>middlewares/asyncHandler.js</code>) that
+      catches a rejected promise from an async Express handler and forwards it to <code>next(err)</code>
+      automatically, so controllers never need a manual try/catch.</dd></div>
+      <div class="gterm"><dt>ApiError</dt><dd>The one custom error class thrown throughout the backend, carrying
+      an intended HTTP status code — recognized specially by <code>errorHandler.js</code> so expected failures
+      don't get masked as generic 500s.</dd></div>
+      <div class="gterm"><dt>Context API</dt><dd>React's built-in mechanism (<code>createContext</code>/
+      <code>useContext</code>) for sharing state across a component tree without passing it through every
+      intermediate component's props.</dd></div>
+      <div class="gterm"><dt>Prop drilling</dt><dd>The pattern Context avoids — passing a value down through
+      several layers of components that don't themselves use it, purely so a descendant can read it.</dd></div>
+      <div class="gterm"><dt>Custom hook</dt><dd>A reusable function starting with <code>use</code> that calls
+      other hooks internally — this app's only one, <code>useDebounce</code>, wraps a timeout-based value delay.</dd></div>
+      <div class="gterm"><dt>Promise.allSettled</dt><dd>Runs multiple promises in parallel and always resolves
+      with each one's individual outcome (fulfilled/rejected), unlike <code>Promise.all</code> which rejects
+      entirely if any one promise fails.</dd></div>
+      <div class="gterm"><dt>Multer</dt><dd>The Express middleware handling <code>multipart/form-data</code> file
+      uploads — configured here with memory storage, a MIME-type whitelist, and a size limit.</dd></div>
+      <div class="gterm"><dt>express-mongo-sanitize</dt><dd>Middleware stripping any request key starting with
+      <code>$</code> or containing <code>.</code>, preventing MongoDB query-operator injection via user input.</dd></div>
+      <div class="gterm"><dt>Swagger / OpenAPI</dt><dd>The specification format (OpenAPI) and UI (Swagger UI)
+      this app uses to document every endpoint, generated from JSDoc comments above each route via
+      <code>swagger-jsdoc</code>.</dd></div>
+      <div class="gterm"><dt>Postman collection variable</dt><dd>A named value (<code>{{accessToken}}</code>,
+      <code>{{ticketId}}</code>, etc) shared across every request in the collection — this app's login/refresh
+      requests write to these automatically via test scripts, so no manual token copying is needed.</dd></div>
+      <div class="gterm"><dt>Docker multi-stage build</dt><dd>A Dockerfile with multiple <code>FROM</code>
+      stages (e.g. a build stage that compiles, a slim runtime stage that only copies the output) — used here so
+      the final backend/frontend images don't carry devDependencies or build tooling.</dd></div>
+      <div class="gterm"><dt>docker-compose</dt><dd>The tool orchestrating this app's three containers (mongo,
+      backend, frontend) as one unit with shared networking and named volumes, brought up with one command.</dd></div>
+      <div class="gterm"><dt>ESM (ES Modules)</dt><dd>The <code>import</code>/<code>export</code> module system
+      this backend uses throughout (<code>"type": "module"</code> in package.json) instead of CommonJS's
+      <code>require</code>/<code>module.exports</code>.</dd></div>
+      <div class="gterm"><dt>Idempotency key</dt><dd>A client-supplied unique value (<code>x-request-id</code> on
+      ticket creation here) letting a retried request be correlated back to the same original submission in logs.</dd></div>
+    </dl>
+  </section>
+
+  <!-- ============ SECTION 10: LIVE DEMO RUNBOOK ============ -->
+  <section id="sec-10" class="panel">
+    <h1>10. Live Demo Runbook</h1>
+    <p class="lead">If everything else fails, here's exactly what to run and click, in order.</p>
+
+    <div class="runbook-step"><div class="step-num">1</div><div class="step-body">
+      <h4>Start MongoDB</h4>
+      <pre><code class="language-bash">mongod --dbpath /path/to/data --port 27017</code></pre>
+      <p>Or, if using Docker for the whole stack, skip to step 7 and run <code>docker-compose up --build</code> instead.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">2</div><div class="step-body">
+      <h4>Backend: install, configure, seed, run</h4>
+      <pre><code class="language-bash">cd backend
+cp .env.example .env
+npm install
+npm run seed
+npm run dev</code></pre>
+      <p>Confirms in the terminal: <code>MongoDB connected</code>, <code>TicketDesk API listening on port
+      &lt;PORT&gt;</code>, and the seed step prints three demo accounts (Admin/Agent/Requester, password
+      <code>Password123!</code> for all three).</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">3</div><div class="step-body">
+      <h4>Frontend: install, configure, run</h4>
+      <pre><code class="language-bash">cd frontend
+cp .env.example .env   # point VITE_API_BASE_URL / VITE_SOCKET_URL at the backend port above
+npm install
+npm run dev</code></pre>
+      <p>Open <code>http://localhost:5173</code>.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">4</div><div class="step-body">
+      <h4>Log in as each role in three browser windows/profiles</h4>
+      <p>
+        <span class="badge-role badge-admin">Admin</span> admin@ticketdesk.local &nbsp;
+        <span class="badge-role badge-agent">Agent</span> agent@ticketdesk.local &nbsp;
+        <span class="badge-role badge-requester">Requester</span> requester@ticketdesk.local
+      </p>
+      <p>Use a separate browser (or an Incognito/private window per role) so all three sessions stay live
+      simultaneously — needed for the notification/chat demo below.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">5</div><div class="step-body">
+      <h4>Create + walk a ticket through its full workflow</h4>
+      <p>As <strong>Requester</strong>: click "+ New Ticket," fill the form, submit — status starts
+      <code>Open</code>. As <strong>Agent</strong>: open the ticket, click "Assign to me" (status →
+      <code>Assigned</code>), then "Move to InProgress," then "Move to Resolved." As <strong>Admin</strong>: open
+      the same ticket, "Move to Closed." Back as <strong>Requester</strong>: "Move to Reopened" — demonstrating the
+      one carve-out where a Requester can change status at all.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">6</div><div class="step-body">
+      <h4>Show live chat + a real-time notification arriving</h4>
+      <p>With the Agent's ticket detail page open, have the Requester (different window) open the same ticket and
+      type in the Live Chat box — show the message appear on the Agent's screen with no refresh. Then, still as
+      Agent, add a comment or change status — switch to the Requester's window and point at the Notification Bell
+      updating its unread badge live, with no page reload.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">7</div><div class="step-body">
+      <h4>Show an attachment upload</h4>
+      <p>On the same ticket detail page, use the Attachments panel to upload an image or PDF — show the progress
+      percentage, then click the resulting file link to confirm it downloads/opens correctly.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">8</div><div class="step-body">
+      <h4>Run the Postman collection</h4>
+      <p>Import <code>postman/TicketDesk.postman_collection.json</code>. Confirm the <code>baseUrl</code>
+      collection variable matches your running backend port. Run the whole collection via Collection Runner
+      top-to-bottom — the Auth &gt; Login request's test script populates <code>accessToken</code>/
+      <code>refreshToken</code> automatically, and every later request inherits it with zero manual copying.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">9</div><div class="step-body">
+      <h4>Show Swagger docs</h4>
+      <p>Open <code>http://localhost:&lt;PORT&gt;/api-docs</code> — expand a couple of endpoints (e.g.
+      <code>PATCH /tickets/{id}/status</code>) to show the request/response schemas generated straight from the
+      JSDoc comments above the route.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">10</div><div class="step-body">
+      <h4>Run the test suite</h4>
+      <pre><code class="language-bash">cd backend
+npm test</code></pre>
+      <p>All suites should pass against an in-memory MongoDB — no manual DB setup needed. Call out specifically:
+      the account-lockout test (6 failed logins in a row) and the refresh-token-rotation test (reusing an old
+      refresh token must fail) as the two most "real bug caught here" tests in the suite.</p>
+    </div></div>
+
+    <div class="runbook-step"><div class="step-num">11</div><div class="step-body">
+      <h4>(Optional) Manually prove rate limiting is active</h4>
+      <pre><code class="language-bash">for i in $(seq 1 6); do
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:&lt;PORT&gt;/api/auth/login \
+    -H "Content-Type: application/json" \
+    -d '{"email":"nobody@example.com","password":"wrong"}'
+done</code></pre>
+      <p>Expect five <code>401</code>s followed by a <code>429</code> on the sixth — this only works outside
+      <code>NODE_ENV=test</code>, per the deep-dive in section 5.</p>
+    </div></div>
+  </section>
+
+  </main>
+</div>
+
+<div class="floating-toolbar">
+  <button id="menuToggleBtn" class="toolbar-btn" type="button" title="Hide menu">✕</button>
+  <button id="fullscreenBtn" class="toolbar-btn" type="button" title="Enter fullscreen">⛶</button>
+</div>
+
+<div id="lessonNav" class="lesson-nav">
+  <button id="prevLessonBtn" class="lesson-nav-btn" type="button">
+    <span class="lesson-nav-arrow">←</span><span class="lesson-nav-label">Previous</span>
+  </button>
+  <span id="lessonNavPosition" class="lesson-nav-position">1 / 10</span>
+  <button id="nextLessonBtn" class="lesson-nav-btn" type="button">
+    <span class="lesson-nav-label">Next</span><span class="lesson-nav-arrow">→</span>
+  </button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (window.hljs) hljs.highlightAll();
+
+  // ---- Sidebar navigation (factored out so goTo() and .xref links can reuse it) ----
+  var navBtns = document.querySelectorAll('.nav-btn');
+  var panels = document.querySelectorAll('.panel');
+
+  function activateSection(sectionId) {
+    navBtns.forEach(function (b) { b.classList.remove('active'); });
+    panels.forEach(function (p) { p.classList.remove('active'); });
+    var targetBtn = document.querySelector('.nav-btn[data-target="' + sectionId + '"]');
+    if (targetBtn) targetBtn.classList.add('active');
+    var targetPanel = document.getElementById(sectionId);
+    if (targetPanel) targetPanel.classList.add('active');
+    updateLessonNav();
+  }
+
+  // ---- Prev/Next lesson bar: walks the same 10 sections as the sidebar, in order ----
+  var sectionOrder = Array.prototype.map.call(navBtns, function (b) { return b.dataset.target; });
+  var sectionLabels = {};
+  navBtns.forEach(function (b) { sectionLabels[b.dataset.target] = b.textContent.trim(); });
+
+  var prevLessonBtn = document.getElementById('prevLessonBtn');
+  var nextLessonBtn = document.getElementById('nextLessonBtn');
+  var lessonNavPosition = document.getElementById('lessonNavPosition');
+
+  function currentSectionIndex() {
+    var active = document.querySelector('.panel.active');
+    return active ? sectionOrder.indexOf(active.id) : 0;
+  }
+
+  function updateLessonNav() {
+    if (!prevLessonBtn) return; // guard: activateSection can run before this is wired up
+    var idx = currentSectionIndex();
+    var prevId = sectionOrder[idx - 1], nextId = sectionOrder[idx + 1];
+    prevLessonBtn.disabled = !prevId;
+    nextLessonBtn.disabled = !nextId;
+    prevLessonBtn.querySelector('.lesson-nav-label').textContent = prevId ? sectionLabels[prevId] : 'Previous';
+    nextLessonBtn.querySelector('.lesson-nav-label').textContent = nextId ? sectionLabels[nextId] : 'Next';
+    lessonNavPosition.textContent = (idx + 1) + ' / ' + sectionOrder.length;
+  }
+
+  prevLessonBtn.addEventListener('click', function () {
+    var idx = currentSectionIndex();
+    if (idx > 0) { activateSection(sectionOrder[idx - 1]); document.querySelector('.content').scrollTop = 0; }
+  });
+  nextLessonBtn.addEventListener('click', function () {
+    var idx = currentSectionIndex();
+    if (idx < sectionOrder.length - 1) { activateSection(sectionOrder[idx + 1]); document.querySelector('.content').scrollTop = 0; }
+  });
+
+  // Left/Right arrow keys page between lessons too - but never while the user is typing
+  // (search box, or any future text field) so normal text editing isn't hijacked.
+  document.addEventListener('keydown', function (e) {
+    var activeTag = document.activeElement ? document.activeElement.tagName : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') nextLessonBtn.click();
+    if (e.key === 'ArrowLeft') prevLessonBtn.click();
+  });
+
+  updateLessonNav();
+
+  // ---- Hide/show the side drawer (menu stays reachable via the floating toolbar) ----
+  var menuToggleBtn = document.getElementById('menuToggleBtn');
+  var appEl = document.querySelector('.app');
+  menuToggleBtn.addEventListener('click', function () {
+    var hidden = appEl.classList.toggle('sidebar-hidden');
+    menuToggleBtn.textContent = hidden ? '☰' : '✕';
+    menuToggleBtn.title = hidden ? 'Show menu' : 'Hide menu';
+  });
+
+  // ---- Fullscreen toggle (with the Safari-era webkit-prefixed fallback) ----
+  var fullscreenBtn = document.getElementById('fullscreenBtn');
+  function isFullscreen() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function updateFullscreenBtn() {
+    fullscreenBtn.textContent = isFullscreen() ? '⤓' : '⛶';
+    fullscreenBtn.title = isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen';
+  }
+  fullscreenBtn.addEventListener('click', function () {
+    if (isFullscreen()) {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+    } else {
+      var el = document.documentElement;
+      var request = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (request) request.call(el);
+    }
+  });
+  document.addEventListener('fullscreenchange', updateFullscreenBtn);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+
+  navBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activateSection(btn.dataset.target);
+      document.querySelector('.content').scrollTop = 0;
+    });
+  });
+
+  // ---- Deep-dive auto-numbering (section 5): assign dd-1..dd-N ids + visible badges ----
+  var deepdives = document.querySelectorAll('#sec-5 details.deepdive');
+  deepdives.forEach(function (dd, i) {
+    var n = i + 1;
+    dd.id = 'dd-' + n;
+    var summary = dd.querySelector('summary');
+    var badge = document.createElement('span');
+    badge.className = 'dd-num';
+    badge.textContent = n;
+    summary.insertBefore(badge, summary.firstChild);
+  });
+
+  // ---- Mini TOC for section 5, built from the same deep-dive list ----
+  var tocContainer = document.getElementById('whynot-toc');
+  if (tocContainer) {
+    deepdives.forEach(function (dd, i) {
+      var n = i + 1;
+      var title = dd.querySelector('summary').textContent.trim().replace(/^\s*\d+\s*/, '');
+      var a = document.createElement('a');
+      a.href = '#';
+      a.innerHTML = '<span class="dd-num">' + n + '</span><span>' + title.split('—')[0].trim() + '</span>';
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        goTo('sec-5', 'dd-' + n);
+      });
+      tocContainer.appendChild(a);
+    });
+  }
+
+  // ---- Expand all / collapse all (section 5) ----
+  var expandAllBtn = document.getElementById('ddExpandAll');
+  var collapseAllBtn = document.getElementById('ddCollapseAll');
+  if (expandAllBtn) expandAllBtn.addEventListener('click', function () {
+    deepdives.forEach(function (dd) { dd.open = true; });
+  });
+  if (collapseAllBtn) collapseAllBtn.addEventListener('click', function () {
+    deepdives.forEach(function (dd) { dd.open = false; });
+  });
+
+  // ---- goTo(): the shared "jump to a specific thing, wherever it lives" helper.
+  // Used by .xref links in the narration script / cross-references AND by search results.
+  // Handles the two sub-navigation systems nested inside sections (request-trace stages,
+  // narration-script day tabs) so a deep link lands on a fully visible, correctly-scrolled target.
+  function goTo(sectionId, elId) {
+    activateSection(sectionId);
+    if (!elId) return;
+    var el = document.getElementById(elId);
+    if (!el) return;
+
+    // If the target lives inside a request-trace stage panel, also click its stage button.
+    var tracePanel = el.closest ? el.closest('.trace-panel') : null;
+    if (tracePanel) {
+      var stageBtn = document.querySelector('.trace-stage[data-trace="' + tracePanel.id + '"]');
+      if (stageBtn) stageBtn.click();
+    }
+
+    // If the target lives inside a Day 1/Day 2 narration panel, also click that day's tab.
+    var hourPanel = el.closest ? el.closest('.hour-panels') : null;
+    if (hourPanel) {
+      var dayBtn = document.querySelector('.day-tab[data-day="' + hourPanel.id + '"]');
+      if (dayBtn) dayBtn.click();
+    }
+
+    if (el.tagName === 'DETAILS') el.open = true;
+    var detailsAncestor = el.closest ? el.closest('details') : null;
+    if (detailsAncestor) detailsAncestor.open = true;
+
+    setTimeout(function () {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('jump-flash');
+      // eslint-disable-next-line no-unused-expressions
+      void el.offsetWidth; // restart the CSS animation if it was already played once
+      el.classList.add('jump-flash');
+      setTimeout(function () { el.classList.remove('jump-flash'); }, 2000);
+    }, 60);
+  }
+
+  // ---- .xref click delegation (cross-reference links throughout the doc) ----
+  document.body.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('.xref') : null;
+    if (!link) return;
+    e.preventDefault();
+    goTo(link.dataset.gotoSection, link.dataset.gotoEl);
+  });
+
+  // ---- Site-wide search: indexes deep-dives, cheat sheet, glossary, Q&A, folders, key
+  // patterns, request-trace stages, and narration cards so Cmd+F's blind spot (hidden
+  // inactive panels aren't found by the browser's own search) has a working substitute. ----
+  var searchIndex = [];
+  var autoIdCounter = 0;
+  function ensureId(el) {
+    if (!el.id) el.id = 'auto-idx-' + (++autoIdCounter);
+    return el.id;
+  }
+  function addToIndex(sectionId, el, kind, title, snippet) {
+    // fullText is what queries match against; snippet is only the truncated
+    // preview shown in the results dropdown - matching must never be limited
+    // to the first 160 characters or a keyword later in a long entry (e.g.
+    // "timingSafeEqual" buried in a deep-dive's "Why" paragraph) would be
+    // invisible to search even though it's right there in the document.
+    var full = (snippet || '').trim().replace(/\s+/g, ' ');
+    searchIndex.push({ sectionId: sectionId, elId: ensureId(el), kind: kind, title: title.trim(), fullText: full, snippet: full.slice(0, 160) });
+  }
+
+  deepdives.forEach(function (dd) {
+    var title = dd.querySelector('summary').textContent.replace(/^\s*\d+\s*/, '').trim();
+    addToIndex('sec-5', dd, 'Why Not Obvious #' + dd.id.replace('dd-', ''), title, dd.textContent);
+  });
+
+  document.querySelectorAll('#sec-6 tr[data-group]').forEach(function (row) {
+    if (row.classList.contains('group-row')) return;
+    var cells = row.querySelectorAll('td');
+    if (cells.length < 2) return;
+    addToIndex('sec-6', row, 'Cheat Sheet', cells[0].textContent, cells[1].textContent + ' ' + (cells[2] ? cells[2].textContent : ''));
+  });
+
+  document.querySelectorAll('#sec-9 .gterm').forEach(function (term) {
+    var dt = term.querySelector('dt'), dd = term.querySelector('dd');
+    if (!dt) return;
+    addToIndex('sec-9', term, 'Glossary', dt.textContent, dd ? dd.textContent : '');
+  });
+
+  document.querySelectorAll('#sec-8 .qa-item').forEach(function (item) {
+    var q = item.querySelector('.q'), p = item.querySelector('p');
+    if (!q) return;
+    addToIndex('sec-8', item, item.classList.contains('trick') ? 'Q&A (trick)' : 'Q&A', q.textContent, p ? p.textContent : '');
+  });
+
+  document.querySelectorAll('#sec-2 .folder-tree > li').forEach(function (li) {
+    var node = li.querySelector('.folder-node'), desc = li.querySelector('.folder-desc');
+    if (!node) return;
+    addToIndex('sec-2', li, 'Folder', node.textContent, (node.dataset.tip || '') + ' ' + (desc ? desc.textContent : ''));
+  });
+
+  document.querySelectorAll('#sec-4 .card').forEach(function (card) {
+    var h3 = card.querySelector('h3');
+    if (!h3) return;
+    addToIndex('sec-4', card, 'Key Pattern', h3.textContent, card.textContent);
+  });
+
+  document.querySelectorAll('#sec-3 .trace-panel').forEach(function (tp) {
+    var h3 = tp.querySelector('h3');
+    if (!h3) return;
+    addToIndex('sec-3', tp, 'Request Trace', h3.textContent, tp.textContent);
+  });
+
+  document.querySelectorAll('#sec-7 .hour-card').forEach(function (card) {
+    var h3 = card.querySelector('h3');
+    if (!h3) return;
+    addToIndex('sec-7', card, 'Narration', h3.textContent, card.textContent);
+  });
+
+  document.querySelectorAll('#sec-10 .runbook-step').forEach(function (step) {
+    var h4 = step.querySelector('h4');
+    if (!h4) return;
+    addToIndex('sec-10', step, 'Demo Step', h4.textContent, step.textContent);
+  });
+
+  var searchInput = document.getElementById('siteSearch');
+  var searchResults = document.getElementById('searchResults');
+
+  function renderResults(query) {
+    var q = query.trim().toLowerCase();
+    if (q.length < 2) {
+      searchResults.classList.remove('show');
+      searchResults.innerHTML = '';
+      return;
+    }
+    var matches = searchIndex.filter(function (item) {
+      return item.title.toLowerCase().indexOf(q) !== -1 || item.fullText.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 12);
+
+    if (matches.length === 0) {
+      searchResults.innerHTML = '<div class="res-empty">No matches for "' + query + '"</div>';
+    } else {
+      searchResults.innerHTML = matches.map(function (m) {
+        // Show text around the actual match when the keyword isn't in the
+        // title, so a hit deep inside a long entry still makes sense at a
+        // glance instead of always showing the same unrelated opening words.
+        var display = m.snippet;
+        var titleHit = m.title.toLowerCase().indexOf(q) !== -1;
+        if (!titleHit) {
+          var pos = m.fullText.toLowerCase().indexOf(q);
+          if (pos !== -1) {
+            var start = Math.max(0, pos - 60);
+            display = (start > 0 ? '…' : '') + m.fullText.slice(start, pos + q.length + 100);
+          }
+        }
+        return '<button type="button" class="res-item" data-section="' + m.sectionId + '" data-el="' + m.elId + '">' +
+          '<span class="res-kind">' + m.kind + '</span>' +
+          '<div class="res-title">' + m.title.replace(/</g, '&lt;') + '</div>' +
+          '<div class="res-snippet">' + display.replace(/</g, '&lt;') + '&hellip;</div>' +
+          '</button>';
+      }).join('');
+    }
+    searchResults.classList.add('show');
+  }
+
+  var searchDebounce;
+  searchInput.addEventListener('input', function () {
+    clearTimeout(searchDebounce);
+    var val = searchInput.value;
+    searchDebounce = setTimeout(function () { renderResults(val); }, 120);
+  });
+  searchInput.addEventListener('focus', function () {
+    if (searchInput.value.trim().length >= 2) searchResults.classList.add('show');
+  });
+  searchResults.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.res-item') : null;
+    if (!btn) return;
+    goTo(btn.dataset.section, btn.dataset.el);
+    searchResults.classList.remove('show');
+    searchInput.value = '';
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.search-wrap')) searchResults.classList.remove('show');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') searchResults.classList.remove('show');
+  });
+
+  // ---- Presentation mode ----
+  var pmodeBtn = document.getElementById('pmodeBtn');
+  pmodeBtn.addEventListener('click', function () {
+    document.body.classList.toggle('presentation');
+    var on = document.body.classList.contains('presentation');
+    pmodeBtn.textContent = on ? '🖥 Presentation Mode: ON' : '🖥 Presentation Mode: OFF';
+    pmodeBtn.classList.toggle('on', on);
+  });
+
+  // ---- Tooltip on hover (folder tree + cheat sheet) ----
+  var tooltip = document.getElementById('tooltip');
+  document.querySelectorAll('[data-tip]').forEach(function (el) {
+    el.addEventListener('mouseenter', function (e) {
+      tooltip.textContent = el.getAttribute('data-tip');
+      tooltip.classList.add('show');
+    });
+    el.addEventListener('mousemove', function (e) {
+      var x = e.clientX + 16, y = e.clientY + 16;
+      var maxX = window.innerWidth - 360, maxY = window.innerHeight - 120;
+      tooltip.style.left = Math.min(x, maxX) + 'px';
+      tooltip.style.top = Math.min(y, maxY) + 'px';
+    });
+    el.addEventListener('mouseleave', function () {
+      tooltip.classList.remove('show');
+    });
+  });
+
+  // ---- Request trace stage switcher ----
+  var stages = document.querySelectorAll('.trace-stage');
+  var tracePanels = document.querySelectorAll('.trace-panel');
+  stages.forEach(function (stage) {
+    stage.addEventListener('click', function () {
+      stages.forEach(function (s) { s.classList.remove('active'); });
+      tracePanels.forEach(function (p) { p.classList.remove('active'); });
+      stage.classList.add('active');
+      document.getElementById(stage.dataset.trace).classList.add('active');
+    });
+  });
+
+  // ---- Cheat sheet filter chips ----
+  var chips = document.querySelectorAll('#cheatFilters .filter-chip');
+  var rows = document.querySelectorAll('#cheatTable tbody tr');
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chips.forEach(function (c) { c.classList.remove('active'); });
+      chip.classList.add('active');
+      var filter = chip.dataset.filter;
+      rows.forEach(function (row) {
+        row.style.display = (filter === 'all' || row.dataset.group === filter) ? '' : 'none';
+      });
+    });
+  });
+
+  // ---- Day tabs (narration script) ----
+  var dayTabs = document.querySelectorAll('.day-tab');
+  var dayPanels = document.querySelectorAll('.hour-panels');
+  dayTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      dayTabs.forEach(function (t) { t.classList.remove('active'); });
+      dayPanels.forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.day).classList.add('active');
+    });
+  });
+});
+</script>
+</body>
+</html>
