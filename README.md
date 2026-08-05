@@ -5,6 +5,17 @@ answer-key) implementation: three roles (Admin, Agent, Requester), an
 enforced ticket workflow, real-time chat, file attachments, in-app
 notifications, and full observability.
 
+> **This is the `student-start` branch.** 30 specific pieces of logic have
+> been deliberately removed and replaced with `TODO(STUDENT)` stubs for
+> workshop students to complete live - see
+> `TicketDesk_Student_TODO_Worksheet.md` at the repo root for the full
+> checklist. Everything not on that list (chat, uploads, notifications,
+> logging, security middleware, Swagger, tests, Docker) is fully intact and
+> working. The finished reference implementation lives on `main`.
+>
+> Ports are deliberately different from `main` (backend `6050`, frontend
+> `5174`) so a trainer can run both branches side by side.
+
 ## Architecture
 
 ```
@@ -76,13 +87,13 @@ cd backend
 cp .env.example .env        # adjust MONGO_URI/PORT if needed
 npm install
 npm run seed                # creates one Admin/Agent/Requester + categories
-npm run dev                 # http://localhost:5050 (see .env PORT)
+npm run dev                 # http://localhost:6050 (see .env PORT)
 
 # Frontend (separate terminal)
 cd frontend
 cp .env.example .env        # point VITE_API_BASE_URL/VITE_SOCKET_URL at the backend port above
 npm install
-npm run dev                 # http://localhost:5173
+npm run dev                 # http://localhost:5174
 ```
 
 Seeded demo accounts (password for all: `Password123!`):
@@ -133,7 +144,7 @@ limiting manually (see below) or via Postman.
 ## API documentation
 
 Swagger UI: `http://localhost:<PORT>/api-docs` (e.g.
-`http://localhost:5050/api-docs` for the local-dev default). Every route
+`http://localhost:6050/api-docs` for the local-dev default on this branch). Every route
 carries OpenAPI JSDoc annotations kept next to the route definition.
 
 ## Postman collection
@@ -152,7 +163,7 @@ Notifications, Dashboard, and Health.
 ```bash
 # Hit login 6+ times in a row - the 6th response should be 429
 for i in $(seq 1 6); do
-  curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:5050/api/auth/login \
+  curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:6050/api/auth/login \
     -H "Content-Type: application/json" \
     -d '{"email":"nobody@example.com","password":"wrong"}'
 done
