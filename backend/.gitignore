@@ -3,5 +3,5 @@ uploads/*
 !uploads/.gitkeep
 logs/*
 !logs/.gitkeep
-.env
+
 coverage/
