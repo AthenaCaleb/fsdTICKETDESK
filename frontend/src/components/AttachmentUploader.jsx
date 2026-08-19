@@ -7,30 +7,49 @@ export default function AttachmentUploader({ ticketId, attachments, onUploaded }
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
 
-  // TODO(STUDENT): Implement the file-select + upload-progress flow.
-  // Build:
-  //   1. Read the selected file off `e.target.files[0]` (bail out if none
-  //      was selected - a user can cancel the file picker).
-  //   2. Set `uploading` true, clear any previous `error`, reset
-  //      `progress` to 0.
-  //   3. Call `ticketService.uploadAttachment(ticketId, file, onProgress)`
-  //      - the third argument is a callback Axios invokes with
-  //      `{ loaded, total }` as bytes stream up; convert that into a 0-100
-  //      percentage and feed it into `setProgress(...)`.
-  //   4. On success, call `onUploaded(attachment)` (the prop this
-  //      component receives) so the parent page can add it to the visible
-  //      list.
-  //   5. On failure, store a readable message into `error`.
-  //   6. Either way, set `uploading` false and reset the file input's
-  //      value (so selecting the *same* file again still fires onChange).
-  // Pattern to follow: this is the exact same "set loading, try the async
-  // call, catch, finally reset loading" shape used throughout this app -
-  // components/CreateTicketModal.jsx's handleSubmit is a clean example to
-  // copy the shape from.
-  // Test it: choosing an image or PDF should show a live progress
-  // percentage, then the file should appear in the attachment list above.
-  // Right now choosing a file does nothing at all.
-  async function handleFileChange(e) {}
+  async function handleFileChange(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError(null);
+    setProgress(0);
+
+    try {
+      const attachment = await ticketService.uploadAttachment(ticketId, file, (progressEvent) => {
+        const { loaded, total } = progressEvent;
+        if (total) {
+          const percentage = Math.round((loaded * 100) / total);
+          setProgress(percentage);
+        }
+      });
+      onUploaded(attachment);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }
+
+  async function handleDownload(fileId, filename) {
+    setError(null);
+    try {
+      const blob = await ticketService.downloadAttachment(ticketId, fileId);
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Failed to download attachment');
+    }
+  }
 
   return (
     <div className="attachment-uploader">
@@ -38,9 +57,22 @@ export default function AttachmentUploader({ ticketId, attachments, onUploaded }
       <ul className="attachment-list">
         {attachments.map((a) => (
           <li key={a._id}>
-            <a href={ticketService.attachmentDownloadUrl(ticketId, a._id)} target="_blank" rel="noreferrer">
+            <button
+              type="button"
+              onClick={() => handleDownload(a._id, a.filename)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--color-primary)',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+                padding: 0,
+                font: 'inherit',
+                textAlign: 'left',
+              }}
+            >
               {a.filename}
-            </a>
+            </button>
             <span className="attachment-meta">{Math.round(a.size / 1024)} KB</span>
           </li>
         ))}

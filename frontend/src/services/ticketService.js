@@ -55,6 +55,13 @@ export function attachmentDownloadUrl(ticketId, fileId) {
   return `${api.defaults.baseURL}/tickets/${ticketId}/attachments/${fileId}`;
 }
 
+export async function downloadAttachment(ticketId, fileId) {
+  const { data } = await api.get(`/tickets/${ticketId}/attachments/${fileId}`, {
+    responseType: 'blob',
+  });
+  return data;
+}
+
 export async function getActivityLog(id) {
   const { data } = await api.get(`/tickets/${id}/activity`);
   return data.data;

@@ -3,7 +3,7 @@ import * as commentService from '../services/commentService.js';
 import { success } from '../utils/response.js';
 
 export const addComment = asyncHandler(async (req, res) => {
-  const comment = await commentService.addComment(req.user, req.ticket, req.body.message);
+  const comment = await commentService.addComment(req.user, req.ticket, req.body.message, req.requestId);
   return success(res, comment, 'Comment added', 201);
 });
 

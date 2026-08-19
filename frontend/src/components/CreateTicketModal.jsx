@@ -11,6 +11,7 @@ export default function CreateTicketModal({ isOpen, onClose, onCreated }) {
   const [priority, setPriority] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [touched, setTouched] = useState({ title: false, description: false });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -25,10 +26,22 @@ export default function CreateTicketModal({ isOpen, onClose, onCreated }) {
     setDescription('');
     setPriority('');
     setError(null);
+    setTouched({ title: false, description: false });
   }
+
+  const titleError = touched.title && (title.length < 3 || title.length > 200)
+    ? 'Title must be between 3 and 200 characters'
+    : '';
+
+  const descriptionError = touched.description && description.length < 10
+    ? 'Description must be at least 10 characters'
+    : '';
+
+  const isValid = title.length >= 3 && title.length <= 200 && description.length >= 10 && categoryId;
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!isValid) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -51,41 +64,39 @@ export default function CreateTicketModal({ isOpen, onClose, onCreated }) {
   return (
     <Modal title="Create Ticket" isOpen={isOpen} onClose={onClose}>
       <form onSubmit={handleSubmit} className="form">
-        {/*
-          TODO(STUDENT): Add client-side validation feedback for this
-          form, shown to the user before they even hit submit (not just
-          the server's error message after a failed request, which
-          `error` below already handles).
-          Build: track a validation message per field (e.g. a
-          `fieldErrors` object in state, or one useState per field), and
-          show it inline under the relevant input - the same pattern
-          backend/src/validators/*.js already encode server-side (title:
-          3-200 chars, description: at least 10 chars, category:
-          required) - mirror those same rules here so the user finds out
-          immediately, not after a round-trip to the server.
-          Pattern to follow: the `{error && <p className="form-error">...}`
-          line further down this file already shows how this app displays
-          a validation-style message - do the same thing per-field, closer
-          to each input.
-          Test it: typing a 2-character title (or leaving description
-          blank) should show an inline message and disable/block
-          submission, without needing to hit the server at all. Right now
-          nothing stops you from submitting an empty or too-short form
-          client-side (validators/ticketValidators.js's createTicketValidator
-          is also a TODO on the backend, so right now neither side checks).
-        */}
         <label>
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setTouched((prev) => ({ ...prev, title: true }));
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
+          />
+          {titleError && (
+            <span className="form-error" style={{ display: 'block', marginTop: '0.25rem' }}>
+              {titleError}
+            </span>
+          )}
         </label>
 
         <label>
           Description
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              setTouched((prev) => ({ ...prev, description: true }));
+            }}
+            onBlur={() => setTouched((prev) => ({ ...prev, description: true }))}
             rows={4}
           />
+          {descriptionError && (
+            <span className="form-error" style={{ display: 'block', marginTop: '0.25rem' }}>
+              {descriptionError}
+            </span>
+          )}
         </label>
 
         <label>
@@ -111,7 +122,7 @@ export default function CreateTicketModal({ isOpen, onClose, onCreated }) {
 
         {error && <p className="form-error">{error}</p>}
 
-        <button type="submit" disabled={submitting || !categoryId}>
+        <button type="submit" disabled={submitting || !isValid}>
           {submitting ? 'Creating...' : 'Create Ticket'}
         </button>
       </form>

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import asyncHandler from '../middlewares/asyncHandler.js';
 import { success } from '../utils/response.js';
 
@@ -19,5 +20,14 @@ import { success } from '../utils/response.js';
 // timestamp: <a real ISO date> } once implemented, instead of the
 // hardcoded placeholder below.
 export const getHealth = asyncHandler(async (req, res) => {
-  return success(res, { status: 'not implemented yet' });
+  const uptimeSeconds = process.uptime();
+  const database = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+  const timestamp = new Date().toISOString();
+
+  return success(res, {
+    status: 'ok',
+    uptimeSeconds,
+    database,
+    timestamp,
+  }, 'Health status retrieved');
 });

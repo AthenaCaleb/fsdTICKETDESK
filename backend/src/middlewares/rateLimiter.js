@@ -48,4 +48,19 @@ export const authRateLimiter =
 // Test it: script 25+ rapid POST /api/tickets requests from the same IP -
 // once wired in, requests beyond your configured max should get a 429
 // with the shared error format, the same way excess login attempts do.
-export const ticketCreateRateLimiter = (req, res, next) => next();
+export const ticketCreateRateLimiter =
+  config.nodeEnv === 'test'
+    ? (req, res, next) => next()
+    : rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 20,
+        standardHeaders: true,
+        legacyHeaders: false,
+        handler: (req, res) => {
+          fail(
+            res,
+            429,
+            'Too many tickets created from this IP. Try again in 15 minutes.'
+          );
+        },
+      });

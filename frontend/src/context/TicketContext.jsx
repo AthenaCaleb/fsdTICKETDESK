@@ -43,7 +43,30 @@ export function TicketProvider({ children }) {
   // Test it: once implemented, visiting /tickets should populate the
   // ticket grid. Right now it never does - `tickets` stays an empty array
   // forever, no matter what filters/page you set.
-  const fetchTickets = useCallback(async () => {}, [filters, page, limit]);
+  const fetchTickets = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await ticketService.listTickets({
+        ...filters,
+        page,
+        limit,
+      });
+      
+      let items = data.items;
+      if (filters.sort === '-priority') {
+        const weights = { High: 3, Medium: 2, Low: 1 };
+        items = [...items].sort((a, b) => (weights[b.priority] || 0) - (weights[a.priority] || 0));
+      }
+      
+      setTickets(items);
+      setPagination(data.pagination);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Failed to fetch tickets');
+    } finally {
+      setLoading(false);
+    }
+  }, [filters, page, limit]);
 
   const value = useMemo(
     () => ({

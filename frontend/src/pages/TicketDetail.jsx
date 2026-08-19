@@ -43,40 +43,32 @@ export default function TicketDetail() {
       ticketService.getActivityLog(id),
     ]);
 
+    if (signal?.aborted) {
+      console.log('loadAll aborted');
+      return;
+    }
+
     if (ticketResult.status === 'fulfilled') {
+      if (signal?.aborted) return;
       setTicket(ticketResult.value);
     } else {
+      if (signal?.aborted) return;
       setError(ticketResult.reason?.response?.data?.message || 'Failed to load ticket');
     }
+    if (signal?.aborted) return;
     setComments(commentsResult.status === 'fulfilled' ? commentsResult.value : []);
+    if (signal?.aborted) return;
     setActivity(activityResult.status === 'fulfilled' ? activityResult.value : []);
+    if (signal?.aborted) return;
     setLoading(false);
   }, [id]);
 
   useEffect(() => {
-    // TODO(STUDENT): This effect fetches data but never cleans up if the
-    // component unmounts before the fetch resolves (e.g. the user clicks
-    // to a different ticket quickly) - the fetch keeps running and calls
-    // setTicket/setComments/setActivity/setError/setLoading on a component
-    // that's no longer mounted.
-    // Build:
-    //   1. `const controller = new AbortController();`
-    //   2. Pass `controller.signal` into `loadAll(...)` below - loadAll
-    //      already accepts a `signal` parameter above, it just isn't used
-    //      yet.
-    //   3. Inside loadAll, guard every `setX(...)` call with
-    //      `if (signal.aborted) return;` immediately before it.
-    //   4. Return `() => controller.abort();` from this effect so
-    //      unmounting (or `id` changing again) cancels the stale fetch.
-    // Pattern to follow: components/ChatBox.jsx's setup effect already
-    // solves the same problem with a plain `cancelled` boolean flag
-    // instead of AbortController - same idea (stop touching state once
-    // told to stop caring), different mechanism.
-    // Test it: hard to see as a visible bug directly, but you can confirm
-    // it's wired correctly by adding a temporary console.log inside the
-    // `if (signal.aborted)` branches and quickly navigating away from a
-    // ticket detail page mid-load.
-    loadAll();
+    const controller = new AbortController();
+    loadAll(controller.signal);
+    return () => {
+      controller.abort();
+    };
   }, [loadAll]);
 
   useEffect(() => {

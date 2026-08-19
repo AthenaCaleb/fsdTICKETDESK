@@ -1,4 +1,6 @@
+import asyncHandler from '../middlewares/asyncHandler.js';
 import * as categoryService from '../services/categoryService.js';
+import { success } from '../utils/response.js';
 
 // TODO(STUDENT): Retrofit this controller onto the shared response/error
 // format used by every other controller in the app.
@@ -15,11 +17,7 @@ import * as categoryService from '../services/categoryService.js';
 // bug this leaves behind, temporarily make categoryService.listCategories()
 // throw - the request will hang with no response instead of returning a
 // clean 500, until you retrofit this to asyncHandler.
-export const listCategories = async (req, res) => {
-  try {
-    const categories = await categoryService.listCategories();
-    res.json({ data: categories });
-  } catch (err) {
-    console.error(err); // eslint-disable-line no-console
-  }
-};
+export const listCategories = asyncHandler(async (req, res) => {
+  const categories = await categoryService.listCategories();
+  return success(res, categories, 'Categories fetched');
+});

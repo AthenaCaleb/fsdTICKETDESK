@@ -34,17 +34,7 @@ describe('ticketStateMachine', () => {
       ['Resolved', 'Reopened', 'Admin'],
       ['Closed', 'Assigned', 'Admin'],
       ['Reopened', 'InProgress', 'Admin'],
-
-      // TODO(STUDENT): Add one more case to this array covering a
-      // transition this test file doesn't check at all yet:
-      // ['Open', 'Reopened', 'Admin'] - a ticket that was never even
-      // assigned should not be able to jump straight to Reopened.
-      // Pattern to follow: it's the exact same shape as every row above -
-      // [fromStatus, toStatus, role] - add it as one more array entry, run
-      // `npm test`, and confirm it passes once utils/ticketStateMachine.js's
-      // TRANSITIONS graph is complete (item 3 in the worksheet).
-      // Test it: `npm test` should show this new case passing, asserting a
-      // 400 ApiError, the same as every other row in this array.
+      ['Open', 'Reopened', 'Admin'],
     ])('rejects %s -> %s for role %s with a 400 ApiError', (from, to, role) => {
       expect(() => assertTransition(from, to, role)).toThrow(
         expect.objectContaining({ statusCode: 400 })

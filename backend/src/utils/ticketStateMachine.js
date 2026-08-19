@@ -42,6 +42,10 @@ export const STATUSES = ['Open', 'Assigned', 'InProgress', 'Resolved', 'Closed',
 export const TRANSITIONS = {
   Open: ['Assigned'],
   Assigned: ['InProgress'],
+  InProgress: ['Resolved'],
+  Resolved: ['Closed'],
+  Closed: ['Reopened'],
+  Reopened: ['Assigned'],
 };
 
 // Transitions that are restricted to a subset of roles beyond the base
@@ -60,7 +64,10 @@ export const TRANSITIONS = {
 // Test it: as an Agent assigned to an InProgress ticket, try moving it
 // straight to Closed once Resolved->Closed exists in TRANSITIONS above -
 // should 403 (Admin-only), not succeed.
-const ROLE_RESTRICTED_TRANSITIONS = {};
+const ROLE_RESTRICTED_TRANSITIONS = {
+  'InProgress->Resolved': ['Agent', 'Admin'],
+  'Resolved->Closed': ['Admin'],
+};
 
 export function isValidStatus(status) {
   return STATUSES.includes(status);

@@ -39,35 +39,36 @@ export async function sendMessage(user, ticket, message) {
 
   io.to(room).emit('chat:message', payload);
 
-  // TODO(STUDENT): Wire the chat -> notification bridge for offline
-  // participants. Right now, live chat works fine for anyone currently
-  // viewing the ticket (the io.to(room).emit() above), but a participant
-  // who isn't currently connected to this room gets no bell notification
-  // at all when a message arrives.
-  //
-  // Build:
-  //   1. Figure out who the ticket's participants are (its creator and
-  //      its assigned agent), minus the sender themself.
-  //   2. Figure out who among them is *currently connected* to this room -
-  //      `io.in(room).fetchSockets()` returns the connected sockets; each
-  //      socket's `.data.userId` (set during the handshake - see
-  //      sockets/index.js) tells you who's behind it.
-  //   3. For everyone in (1) who is NOT in (2), call
-  //      `notificationService.notify(recipientId, 'new_chat_message',
-  //      ticket._id, someMessage)` - see services/ticketService.js's
-  //      changeStatus() for the exact same "build a target list, notify
-  //      each one" pattern already built there.
-  //
-  // Pattern to follow: ticketService.js's changeStatus() function builds
-  // a notifyTargets Set from ticket.createdBy/ticket.assignedTo, deletes
-  // the acting user, and Promise.all()s a notify() call per target -
-  // mirror that shape here, with the added "are they currently connected"
-  // filter step.
-  // Test it: open a ticket's chat as the assigned Agent in one browser
-  // and DON'T open it as the Requester in another. Send a message as the
-  // Agent - the Requester's Notification Bell should get a live
-  // 'new_chat_message' entry (check by loading/refreshing their session)
-  // once this is implemented. Right now nothing arrives.
+  const getUserIdStr = (val) => {
+    if (!val) return null;
+    if (val._id) return val._id.toString();
+    return val.toString();
+  };
+
+  const notifyTargets = new Set();
+  const creatorId = getUserIdStr(ticket.createdBy);
+  const assigneeId = getUserIdStr(ticket.assignedTo);
+  if (creatorId) notifyTargets.add(creatorId);
+  if (assigneeId) notifyTargets.add(assigneeId);
+  notifyTargets.delete(user.id);
+
+  const activeSockets = await io.in(room).fetchSockets();
+  const activeUserIds = new Set(
+    activeSockets.map((s) => s.data?.userId).filter(Boolean)
+  );
+
+  const offlineTargets = [...notifyTargets].filter((recipientId) => !activeUserIds.has(recipientId));
+
+  await Promise.all(
+    offlineTargets.map((recipientId) =>
+      notificationService.notify(
+        recipientId,
+        'new_chat_message',
+        ticket._id,
+        `New chat message on ticket "${ticket.title}"`
+      )
+    )
+  );
 
   return chatMessage;
 }

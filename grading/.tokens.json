@@ -1,0 +1,35 @@
+{
+  "Agent": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YTc0NDNmMmQzZGYxMjBiNWU0NjYyNzAiLCJyb2xlIjoiQWdlbnQiLCJuYW1lIjoiQWxleCBBZ2VudCIsImVtYWlsIjoiYWdlbnRAdGlja2V0ZGVzay5sb2NhbCIsInR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3ODcxNTg1MTMsImV4cCI6MTc4NzE1OTQxM30.VRWi79iFa4ey92_wOtW8X11N8AHJ8CMztJe3H5sZKI4",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YTc0NDNmMmQzZGYxMjBiNWU0NjYyNzAiLCJ0eXBlIjoicmVmcmVzaCIsImp0aSI6Ijk1MWJjZjI5LTI5M2MtNDJkNS05NDkyLTc4ZWNiYmRjYjMwMiIsImlhdCI6MTc4NzE1ODUxMywiZXhwIjoxNzg3NzYzMzEzfQ.jxNy6VUFk6GOivP522cFsyt-6_1Yp5VvY621uq_NbE4",
+    "user": {
+      "id": "6a7443f2d3df120b5e466270",
+      "name": "Alex Agent",
+      "email": "agent@ticketdesk.local",
+      "role": "Agent"
+    },
+    "expiresAt": 1787159233868
+  },
+  "Admin": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YTc0NDNmMmQzZGYxMjBiNWU0NjYyNmUiLCJyb2xlIjoiQWRtaW4iLCJuYW1lIjoiQWRhIEFkbWluIiwiZW1haWwiOiJhZG1pbkB0aWNrZXRkZXNrLmxvY2FsIiwidHlwZSI6ImFjY2VzcyIsImlhdCI6MTc4NzE1ODUxMywiZXhwIjoxNzg3MTU5NDEzfQ.L2LVOL34rECu4aToCVTopMZK1ek-z2OBj1-qStTXud8",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YTc0NDNmMmQzZGYxMjBiNWU0NjYyNmUiLCJ0eXBlIjoicmVmcmVzaCIsImp0aSI6IjlhM2MwNzk2LTFlYWQtNDcxMS1hMWRhLWRjOTNkNWIwZjlkZiIsImlhdCI6MTc4NzE1ODUxMywiZXhwIjoxNzg3NzYzMzEzfQ.2DpiXYulP-0a2-yUYJafphB-z3Boh2GJTOHtAyIdMRQ",
+    "user": {
+      "id": "6a7443f2d3df120b5e46626e",
+      "name": "Ada Admin",
+      "email": "admin@ticketdesk.local",
+      "role": "Admin"
+    },
+    "expiresAt": 1787159233855
+  },
+  "Requester": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YTc0NDNmMmQzZGYxMjBiNWU0NjYyNzIiLCJyb2xlIjoiUmVxdWVzdGVyIiwibmFtZSI6IlJpdGEgUmVxdWVzdGVyIiwiZW1haWwiOiJyZXF1ZXN0ZXJAdGlja2V0ZGVzay5sb2NhbCIsInR5cGUiOiJhY2Nlc3MiLCJpYXQiOjE3ODcxNTg1MTMsImV4cCI6MTc4NzE1OTQxM30._WtZ7ZBt1ExmtaF4UyS1Ubw8kcqq6OdS72eaPXTnBkU",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YTc0NDNmMmQzZGYxMjBiNWU0NjYyNzIiLCJ0eXBlIjoicmVmcmVzaCIsImp0aSI6IjlhYWE4YzI1LTdkNGMtNDVkYy04NDhkLTlkN2VhMTk5Zjc5OCIsImlhdCI6MTc4NzE1ODUxMywiZXhwIjoxNzg3NzYzMzEzfQ.7PmIzjMNozdJKia-mKTF_YjGafCJO_cIxxEeTr65DN0",
+    "user": {
+      "id": "6a7443f2d3df120b5e466272",
+      "name": "Rita Requester",
+      "email": "requester@ticketdesk.local",
+      "role": "Requester"
+    },
+    "expiresAt": 1787159233870
+  }
+}

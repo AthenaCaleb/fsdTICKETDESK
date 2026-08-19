@@ -11,6 +11,7 @@ import permit from '../middlewares/permit.js';
 import validate from '../middlewares/validate.js';
 import requireRequestId from '../middlewares/requireRequestId.js';
 import { upload, handleUploadErrors } from '../middlewares/upload.js';
+import { ticketCreateRateLimiter } from '../middlewares/rateLimiter.js';
 
 import {
   createTicketValidator,
@@ -78,21 +79,10 @@ router.use(authenticate);
 // get their own tickets back), so no extra permit() gate is needed here -
 // "view all tickets" vs "view own tickets" is a query-shape decision, not
 // an allow/deny one.
-// TODO(STUDENT): Once you've built middlewares/rateLimiter.js's
-// ticketCreateRateLimiter, import it at the top of this file and add it
-// to the .post(...) chain below (first, before requireRequestId - rate
-// limiting should reject an over-quota client before spending any work
-// validating their request).
-// Pattern to follow: see middlewares/rateLimiter.js itself for the full
-// build - this is just the "wire it into the route" half of that same
-// item.
-// Test it: script 25+ rapid POST /api/tickets requests from one IP -
-// once wired in here (and built out in rateLimiter.js), excess requests
-// should 429.
 router
   .route('/')
   .get(listTicketsValidator, validate, ticketController.listTickets)
-  .post(requireRequestId, createTicketValidator, validate, permit('createTicket'), ticketController.createTicket);
+  .post(ticketCreateRateLimiter, requireRequestId, createTicketValidator, validate, permit('createTicket'), ticketController.createTicket);
 
 /**
  * @openapi
@@ -225,28 +215,10 @@ router.post(
  *     responses:
  *       201: { description: Comment added }
  */
-// TODO(STUDENT): Require a custom header on this endpoint too, the same
-// way POST /tickets already requires `x-request-id` (see
-// middlewares/requireRequestId.js and its use a little further up in
-// this same file, on the `.route('/')` .post(...) chain).
-// Build: either reuse requireRequestId as-is (add it to the .post(...)
-// chain below, first, before addCommentValidator), or write a new
-// middleware requiring a different header if you'd rather practice
-// building one from scratch. Then mirror how ticketService.createTicket()
-// threads requestId through into its ActivityLog entry's metadata (see
-// services/ticketService.js) - do the same in services/commentService.js's
-// addComment(), so the header actually ends up recorded somewhere, not
-// just checked and discarded.
-// Pattern to follow: middlewares/requireRequestId.js (a ~15-line file) is
-// the exact middleware to reuse or mirror, and its use a few lines up in
-// this same file on the '/' .post(...) chain shows how it's wired into a
-// route.
-// Test it: POST /api/tickets/:id/comments without an x-request-id header
-// should 400 once wired in. Right now it succeeds without one.
 router
   .route('/:id/comments')
   .get(ticketIdParamValidator, validate, loadTicket, permit('viewTicket'), commentController.listComments)
-  .post(addCommentValidator, validate, loadTicket, permit('comment'), commentController.addComment);
+  .post(requireRequestId, addCommentValidator, validate, loadTicket, permit('comment'), commentController.addComment);
 
 /**
  * @openapi

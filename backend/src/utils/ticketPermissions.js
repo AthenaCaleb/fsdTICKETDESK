@@ -62,6 +62,7 @@ export function canAssignTicket(user, ticket, targetAgentId) {
  */
 export function canChangeStatus(user, ticket, targetStatus) {
   if (user.role === 'Admin') return true;
+  if (user.role === 'Agent') return isAssignedAgent(user, ticket);
 
   // TODO(STUDENT): Implement the Agent branch of this permission check.
   // Per the matrix above: an Agent may change status only on a ticket
@@ -90,18 +91,7 @@ export function canComment(user, ticket) {
   if (user.role === 'Admin') return true;
   if (user.role === 'Agent') return isAssignedAgent(user, ticket);
 
-  // TODO(STUDENT): Implement the Requester branch of this permission check.
-  // Per the matrix above: a Requester may comment only on a ticket they
-  // themselves created (own tickets).
-  // Pattern to follow: the Agent branch immediately above this comment
-  // checks `user.role === 'Agent'` and delegates to a helper
-  // (`isAssignedAgent`) - do the same shape here, but with `isOwner(user,
-  // ticket)` (defined near the top of this file) instead.
-  // Test it: as the Requester who created a ticket, POST a comment on it -
-  // should succeed (201). As a *different* Requester, try the same POST on
-  // someone else's ticket - should 403. Note this one function also gates
-  // canUploadAttachment() and canChatOnTicket() below (they both delegate
-  // here) - fixing this one function fixes all three features at once.
+  if (user.role === 'Requester') return isOwner(user, ticket);
 
   return false;
 }
